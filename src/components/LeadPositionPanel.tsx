@@ -111,12 +111,12 @@ const LEAD_DEFLECTION_SUMMARY: Record<LeadId, string> = {
   aVR: 'Lead aVR (−150°) melihat dari bahu kanan, berlawanan arah vektor jantung: gelombang P, QRS, dan T normalnya negatif.',
   aVL: 'Lead aVL (−30°) berada di samping-atas kiri, hampir tegak lurus vektor utama (+60°): amplitudo gelombang relatif kecil.',
   aVF: 'Lead aVF (+90°) melihat lurus dari bawah: komponen arus yang turun ke apeks menghasilkan defleksi positif.',
-  V1: 'V1 di dada kanan depan: melihat arus sekat mendekat sesaat (r kecil) lalu arus besar ventrikel kiri menjauh (S dalam) dan P bifasik.',
-  V2: 'V2 di depan sekat jantung: gelombang r bertambah namun tarikan ventrikel kiri ke belakang masih menghasilkan S dalam.',
+  V1: 'V1 di dada kanan depan: melihat arus septum mendekat sesaat (r kecil) lalu arus besar Left Ventricle (LV) menjauh (S dalam) dan P bifasik.',
+  V2: 'V2 di depan septum jantung: gelombang r bertambah namun tarikan Left Ventricle (LV) ke belakang masih menghasilkan S dalam.',
   V3: 'V3 di zona peralihan depan: arah arus mendekat dan menjauh hampir seimbang sehingga tinggi R dan S tampak setara (bifasik/ekuifasik).',
-  V4: 'V4 menghadap ujung depan ventrikel kiri: arus utama lebih banyak mendekat sehingga gelombang R melampaui gelombang S.',
-  V5: 'V5 menghadap dinding samping ventrikel kiri: arus utama mendekat kuat menghasilkan gelombang R tinggi.',
-  V6: 'V6 di samping aksila kiri: kebalikan V1, menangkap sekat menjauh tipis (q kecil) lalu arus utama mendekat (R tinggi).',
+  V4: 'V4 menghadap apeks depan Left Ventricle (LV): arus utama lebih banyak mendekat sehingga gelombang R melampaui gelombang S.',
+  V5: 'V5 menghadap dinding samping Left Ventricle (LV): arus utama mendekat kuat menghasilkan gelombang R tinggi.',
+  V6: 'V6 di samping aksila kiri: kebalikan V1, menangkap septum menjauh tipis (q kecil) lalu arus utama mendekat (R tinggi).',
 };
 
 export function LeadPositionPanel({
@@ -268,7 +268,7 @@ export function LeadPositionPanel({
               strokeWidth="1.3"
             />
 
-            {/* Panah Vektor Utama Ventrikel Kiri (Menuju Kiri-Samping) */}
+            {/* Panah Vektor Utama Left Ventricle (LV) Menuju Kiri-Samping */}
             <line
               x1="126"
               y1="104"

@@ -10,7 +10,8 @@ import {
 } from './leadVectors3D';
 
 export interface VectorLayerVisibility {
-  showVcgLoop: boolean;
+  showElectricalVector: boolean;
+  showLeadProjection: boolean;
   showFrontalLeads: boolean;
   showPrecordialLeads: boolean;
 }
@@ -278,6 +279,7 @@ export function createVectorOverlays3DRig(): VectorOverlays3DRig {
 
   arrowPivot.add(shaftMesh, headMesh, tipHalo);
   dipoleGroup.add(arrowPivot);
+  dipoleGroup.visible = false;
   root.add(dipoleGroup);
 
   // ----------------------------------------------------------------
@@ -422,6 +424,7 @@ export function createVectorOverlays3DRig(): VectorOverlays3DRig {
     projFootDot,
     dropLine,
   );
+  focusLeadGroup.visible = false;
   root.add(focusLeadGroup);
 
   const rebuildFocusedLeadBadge = (leadId: LeadId) => {
@@ -479,10 +482,18 @@ export function createVectorOverlays3DRig(): VectorOverlays3DRig {
     if (tLine) vcgLinesContainer.add(tLine);
   };
 
+  let isElectricalVectorVisible = false;
+
   const setVisibility = (vis: VectorLayerVisibility) => {
-    vcgGroup.visible = vis.showVcgLoop;
+    isElectricalVectorVisible = vis.showElectricalVector;
+    dipoleGroup.visible = vis.showElectricalVector;
+    vcgGroup.visible = vis.showElectricalVector;
+    focusLeadGroup.visible = vis.showLeadProjection;
     frontalGroup.visible = vis.showFrontalLeads;
     precordialGroup.visible = vis.showPrecordialLeads;
+    if (!isElectricalVectorVisible) {
+      dropLine.visible = false;
+    }
   };
 
   const tempDir = new THREE.Vector3();
@@ -555,7 +566,7 @@ export function createVectorOverlays3DRig(): VectorOverlays3DRig {
       projFootDot.visible = false;
     }
 
-    if (visLen > 0.04) {
+    if (isElectricalVectorVisible && visLen > 0.04) {
       dropLine.visible = true;
       const dropPos = dropLineGeo.attributes.position as THREE.BufferAttribute;
       dropPos.setXYZ(

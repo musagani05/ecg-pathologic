@@ -4,10 +4,11 @@ import type { EcgCondition, LeadId, LeadWaveParams } from '../data/ecgConditions
 import { getBeatStageWindows } from '../utils/ecgWaveform';
 import { computeHeartPropagation } from '../utils/heartPropagation';
 import { getCondition3DProfile } from './conditionProfiles3D';
+import type { ConductionStructureId } from './conductionStructureInfo';
+import { isStructureVisibleForProfile } from './conductionStructureInfo';
 import { createConductionSystem3DRig } from './conductionSystem3D';
-import type { Dipole3DSample, LeadProjectionResult } from './leadVectors3D';
+import { createHeartModel3DRig, HEART_LANDMARKS } from './heartModel3D';
 import { computeDipole3DAtTime, computeLeadProjection } from './leadVectors3D';
-import { createProceduralHeartRig, HEART_LANDMARKS } from './proceduralHeartGeometry';
 import type { VectorLayerVisibility } from './vectorOverlays3D';
 import { createVectorOverlays3DRig } from './vectorOverlays3D';
 
@@ -24,27 +25,27 @@ const CAMERA_PRESETS: Record<
 > = {
   reset: {
     position: new THREE.Vector3(0.42, 0.24, 5.18),
-    target: new THREE.Vector3(0.02, -0.06, 0),
+    target: new THREE.Vector3(0.02, -0.04, 0),
     up: new THREE.Vector3(0, 1, 0),
   },
   anterior: {
     position: new THREE.Vector3(0, 0.02, 5.25),
-    target: new THREE.Vector3(0, -0.06, 0),
+    target: new THREE.Vector3(0, -0.04, 0),
     up: new THREE.Vector3(0, 1, 0),
   },
   'left-lateral': {
     position: new THREE.Vector3(5.2, 0.04, 0.35),
-    target: new THREE.Vector3(0, -0.06, 0),
+    target: new THREE.Vector3(0, -0.04, 0),
     up: new THREE.Vector3(0, 1, 0),
   },
   inferior: {
     position: new THREE.Vector3(0.04, -5.05, 1.35),
-    target: new THREE.Vector3(0, -0.06, 0),
+    target: new THREE.Vector3(0, -0.04, 0),
     up: new THREE.Vector3(0, 0, 1),
   },
   horizontal: {
     position: new THREE.Vector3(0.1, 4.95, 1.45),
-    target: new THREE.Vector3(0, -0.06, 0),
+    target: new THREE.Vector3(0, -0.04, 0),
     up: new THREE.Vector3(0, 0, -1),
   },
 };
@@ -58,12 +59,6 @@ export interface HeartSceneStateInput {
   visibility: VectorLayerVisibility;
 }
 
-export interface LiveTelemetrySnapshot {
-  dipole: Dipole3DSample;
-  projection: LeadProjectionResult;
-  mechanismTag: string;
-}
-
 export class HeartSceneController {
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
@@ -72,7 +67,7 @@ export class HeartSceneController {
   private controls: OrbitControls;
   private resizeObserver: ResizeObserver;
 
-  private heartRig = createProceduralHeartRig();
+  private heartRig = createHeartModel3DRig();
   private conductionRig = createConductionSystem3DRig();
   private vectorRig = createVectorOverlays3DRig();
 
@@ -81,6 +76,23 @@ export class HeartSceneController {
   private lastConditionId = '';
 
   private latestState: HeartSceneStateInput | null = null;
+
+  // Reusable origin vectors to avoid per-frame allocations
+  private readonly defaultLaOrigin = new THREE.Vector3(0.14, 0.4, -0.14);
+  private readonly pacLaOrigin = new THREE.Vector3(0.46, 0.32, -0.24);
+  private readonly pacRaOrigin = new THREE.Vector3(-0.12, 0.32, -0.04);
+  private readonly lafLvOrigin = new THREE.Vector3(0.46, -0.74, 0.14);
+  private readonly lpfLvOrigin = new THREE.Vector3(0.64, -0.22, 0.16);
+  private readonly vtLvOrigin = new THREE.Vector3(0.48, -0.68, 0.36);
+
+  // Raycasting & pointer interaction state (click vs OrbitControls drag < 5px)
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointerNdc = new THREE.Vector2();
+  private pointerDownPos = { x: 0, y: 0 };
+  private pointerIsDown = false;
+  private hoveredStructureId: ConductionStructureId | null = null;
+  private selectedStructureId: ConductionStructureId | null = null;
+  private onSelectStructure?: (id: ConductionStructureId | null) => void;
 
   // Smooth camera transition state
   private transitionActive = false;
@@ -91,15 +103,12 @@ export class HeartSceneController {
   private targetFrom = new THREE.Vector3();
   private targetTo = new THREE.Vector3();
 
-  private onTelemetry?: (snapshot: LiveTelemetrySnapshot) => void;
-  private lastTelemetryTime = 0;
-
   constructor(
     container: HTMLElement,
-    onTelemetry?: (snapshot: LiveTelemetrySnapshot) => void,
+    onSelectStructure?: (id: ConductionStructureId | null) => void,
   ) {
     this.container = container;
-    this.onTelemetry = onTelemetry;
+    this.onSelectStructure = onSelectStructure;
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
@@ -117,29 +126,29 @@ export class HeartSceneController {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.16;
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.renderer.domElement.style.display = 'block';
     container.appendChild(this.renderer.domElement);
 
-    // Balanced studio lighting for translucent glass heart clarity
-    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.15);
+    // Balanced studio lighting for translucent GLB anatomical clarity & internal conduction contrast
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.25);
     this.scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
     keyLight.position.set(3.8, 4.5, 5.2);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.95);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 1.05);
     rimLight.position.set(-4.2, 2.2, -3.5);
     this.scene.add(rimLight);
 
-    const fillLight = new THREE.DirectionalLight(0xfda4af, 0.55);
+    const fillLight = new THREE.DirectionalLight(0xfda4af, 0.62);
     fillLight.position.set(2.5, -3.5, 2.0);
     this.scene.add(fillLight);
 
-    // Add anatomical heart, internal conduction, and 3D vector rigs
+    // Add translucent GLB heart, internal conduction, and 3D vector rigs
     this.scene.add(this.heartRig.root);
     this.scene.add(this.conductionRig.root);
     this.scene.add(this.vectorRig.root);
@@ -170,7 +179,84 @@ export class HeartSceneController {
     });
     this.resizeObserver.observe(container);
 
+    // Pointer listeners for 3D conduction picking (distinguishes click vs drag)
+    this.renderer.domElement.addEventListener('pointerdown', this.handlePointerDown);
+    this.renderer.domElement.addEventListener('pointermove', this.handlePointerMove);
+    this.renderer.domElement.addEventListener('pointerup', this.handlePointerUp);
+    this.renderer.domElement.addEventListener('pointerleave', this.handlePointerLeave);
+
     this.startLoop();
+  }
+
+  private pickStructureAtClientPos(clientX: number, clientY: number): ConductionStructureId | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    this.pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.conductionRig.getPickables(), false);
+    if (hits.length === 0) return null;
+
+    return (hits[0].object.userData.conductionId as ConductionStructureId | undefined) ?? null;
+  }
+
+  private handlePointerDown = (e: PointerEvent): void => {
+    if (e.button !== 0) return;
+    this.pointerIsDown = true;
+    this.pointerDownPos.x = e.clientX;
+    this.pointerDownPos.y = e.clientY;
+  };
+
+  private handlePointerMove = (e: PointerEvent): void => {
+    if (this.pointerIsDown) {
+      if (this.hoveredStructureId !== null) {
+        this.hoveredStructureId = null;
+        this.conductionRig.setInteractionState(null, this.selectedStructureId);
+        this.renderer.domElement.style.cursor = '';
+      }
+      return;
+    }
+
+    const hitId = this.pickStructureAtClientPos(e.clientX, e.clientY);
+    if (hitId !== this.hoveredStructureId) {
+      this.hoveredStructureId = hitId;
+      this.conductionRig.setInteractionState(this.hoveredStructureId, this.selectedStructureId);
+      this.renderer.domElement.style.cursor = hitId ? 'pointer' : '';
+    }
+  };
+
+  private handlePointerUp = (e: PointerEvent): void => {
+    if (!this.pointerIsDown) return;
+    this.pointerIsDown = false;
+
+    const moveDist = Math.hypot(
+      e.clientX - this.pointerDownPos.x,
+      e.clientY - this.pointerDownPos.y,
+    );
+    if (moveDist >= 5) return;
+
+    const hitId = this.pickStructureAtClientPos(e.clientX, e.clientY);
+    this.selectedStructureId = hitId;
+    this.hoveredStructureId = hitId;
+    this.conductionRig.setInteractionState(this.hoveredStructureId, this.selectedStructureId);
+    this.renderer.domElement.style.cursor = hitId ? 'pointer' : '';
+    this.onSelectStructure?.(hitId);
+  };
+
+  private handlePointerLeave = (): void => {
+    this.pointerIsDown = false;
+    if (this.hoveredStructureId !== null) {
+      this.hoveredStructureId = null;
+      this.conductionRig.setInteractionState(null, this.selectedStructureId);
+      this.renderer.domElement.style.cursor = '';
+    }
+  };
+
+  public setSelectedStructure(id: ConductionStructureId | null): void {
+    this.selectedStructureId = id;
+    this.conductionRig.setInteractionState(this.hoveredStructureId, this.selectedStructureId);
   }
 
   public setState(next: HeartSceneStateInput): void {
@@ -183,6 +269,22 @@ export class HeartSceneController {
       this.heartRig.applyProfile(profile);
       this.conductionRig.applyProfile(profile);
       this.vectorRig.setCondition(next.condition);
+
+      if (
+        this.hoveredStructureId &&
+        !isStructureVisibleForProfile(this.hoveredStructureId, profile)
+      ) {
+        this.hoveredStructureId = null;
+        this.renderer.domElement.style.cursor = '';
+      }
+      if (
+        this.selectedStructureId &&
+        !isStructureVisibleForProfile(this.selectedStructureId, profile)
+      ) {
+        this.selectedStructureId = null;
+        this.onSelectStructure?.(null);
+      }
+      this.conductionRig.setInteractionState(this.hoveredStructureId, this.selectedStructureId);
     }
   }
 
@@ -232,17 +334,17 @@ export class HeartSceneController {
     const prop = computeHeartPropagation(condition, leadParams, cycleProgress);
     this.conductionRig.update(prop, profile, cycleProgress, timeSec);
 
-    // Determine anatomically faithful 3D wavefront origins per condition
+    // Determine anatomically faithful 3D wavefront origins calibrated to heart-model.glb
     let raOrigin = HEART_LANDMARKS.saNode;
-    let laOrigin = new THREE.Vector3(0.14, 0.66, -0.16);
-    let rvOrigin = new THREE.Vector3(-0.18, -0.72, 0.42);
-    let lvOrigin = new THREE.Vector3(0.44, -0.82, 0.14);
+    let laOrigin = this.defaultLaOrigin;
+    let rvOrigin = HEART_LANDMARKS.rvApex;
+    let lvOrigin = HEART_LANDMARKS.lvApex;
     let rvSlow = prop.rvWave.isSlowSpread;
     let lvSlow = prop.lvWave.isSlowSpread;
 
     if (profile.ectopicSite === 'left-atrium') {
-      laOrigin = new THREE.Vector3(0.54, 0.56, -0.22);
-      raOrigin = new THREE.Vector3(-0.08, 0.54, -0.06);
+      laOrigin = this.pacLaOrigin;
+      raOrigin = this.pacRaOrigin;
     } else if (profile.ectopicSite === 'av-junction') {
       raOrigin = HEART_LANDMARKS.avNode;
       laOrigin = HEART_LANDMARKS.avNode;
@@ -255,10 +357,10 @@ export class HeartSceneController {
       lvOrigin = HEART_LANDMARKS.septumMid;
       lvSlow = true;
     } else if (profile.blockSite === 'laf') {
-      lvOrigin = new THREE.Vector3(0.48, -0.92, -0.04);
+      lvOrigin = this.lafLvOrigin;
       lvSlow = true;
     } else if (profile.blockSite === 'lpf') {
-      lvOrigin = new THREE.Vector3(0.68, -0.24, 0.14);
+      lvOrigin = this.lpfLvOrigin;
       lvSlow = true;
     } else if (profile.hasAccessoryPathway) {
       lvOrigin = HEART_LANDMARKS.kentEnd;
@@ -274,61 +376,124 @@ export class HeartSceneController {
       rvSlow = true;
       lvSlow = true;
     } else if (profile.ectopicSite === 'lv-apex' || profile.reentryMode === 'vt') {
-      lvOrigin = new THREE.Vector3(0.46, -0.78, 0.24);
+      lvOrigin = this.vtLvOrigin;
       rvOrigin = HEART_LANDMARKS.septumMid;
       rvSlow = true;
       lvSlow = true;
     }
 
-    // For atrial ectopic / retrograde rhythms, still allow visible chamber sweep
-    const raSpread = profile.reentryMode === 'afib' ? 0 : prop.raWave.spread;
-    const laSpread = profile.reentryMode === 'afib' ? 0 : prop.laWave.spread;
-    const rvSpread = profile.reentryMode === 'vf' ? 0 : prop.rvWave.spread;
-    const lvSpread = profile.reentryMode === 'vf' ? 0 : prop.lvWave.spread;
+    const isAfib = profile.reentryMode === 'afib';
+    const isFlutter = profile.reentryMode === 'atrial-flutter';
+    const isVf = profile.reentryMode === 'vf';
+    const isCompleteAvBlock = profile.blockSite === 'av-complete';
+
+    const raSpread = isAfib ? 0 : prop.raWave.spread;
+    const laSpread = isAfib ? 0 : prop.laWave.spread;
+    const rvSpread = isVf ? 0 : prop.rvWave.spread;
+    const lvSpread = isVf ? 0 : prop.lvWave.spread;
+
+    // 2. Mechano-electrical coupling: derive smooth regional chamber contraction
+    //    synchronized with every ECG condition (normal, BBB asynchrony, AV dissociation,
+    //    atrial flutter/AFib, VT, VF quivering, sinus arrest, hypertrophy).
+    let raContraction = 0;
+    let laContraction = 0;
+    let atrialQuiver = 0;
+
+    if (isAfib) {
+      // No coordinated atrial kick in AFib; continuous chaotic atrial fibrillatory tremor
+      atrialQuiver = 0.95;
+    } else if (isFlutter) {
+      // Rapid ~300 bpm flutter wavelets with low-amplitude mechanical ripple
+      const flutterPulse = Math.pow(0.5 + 0.5 * Math.sin(stripTimeMs * 0.0314), 2);
+      raContraction = flutterPulse * 0.35;
+      laContraction = flutterPulse * 0.28;
+      atrialQuiver = 0.45;
+    } else if (isCompleteAvBlock) {
+      // Complete AV dissociation: atria contract at independent intrinsic sinus rate (~75 bpm)
+      const indAtrialPhase = ((stripTimeMs / 800) % 1 + 1) % 1;
+      const indKick =
+        indAtrialPhase < 0.22
+          ? Math.sin((indAtrialPhase / 0.22) * Math.PI)
+          : 0;
+      raContraction = indKick * 0.78;
+      laContraction = indKick * 0.72;
+    } else if (profile.saActive || profile.ectopicSite === 'left-atrium') {
+      // Coordinated atrial contraction following P-wave depolarization (peaks as wave completes)
+      raContraction = Math.min(1, prop.raWave.intensity * (0.35 + 0.65 * prop.raWave.spread));
+      laContraction = Math.min(1, prop.laWave.intensity * (0.35 + 0.65 * prop.laWave.spread));
+    }
+
+    let rvContraction = 0;
+    let lvContraction = 0;
+    let ventricularQuiver = 0;
+
+    if (isVf) {
+      // Ventricular fibrillation: ineffective mechanical pumping, high-frequency chaotic quiver
+      ventricularQuiver = 1.0;
+    } else {
+      // Mechanical ventricular systole starts with QRS depolarization, peaks during ST plateau,
+      // and relaxes smoothly through T-wave repolarization.
+      const systolicHold =
+        prop.stPlateauIntensity * 0.92 +
+        prop.repolIntensity * Math.max(0, 1 - prop.repolProgress * 1.15) * 0.62;
+
+      const rvActive = prop.rvWave.intensity * (0.28 + 0.72 * prop.rvWave.spread);
+      const lvActive = prop.lvWave.intensity * (0.28 + 0.72 * prop.lvWave.spread);
+
+      // Preserve asynchronous RV vs LV contraction onset for RBBB, LBBB, PVC, Pacemaker, VT
+      rvContraction = Math.min(1, Math.max(rvActive, systolicHold * (rvSlow ? 0.88 : 1)));
+      lvContraction = Math.min(1, Math.max(lvActive, systolicHold * (lvSlow ? 0.88 : 1)));
+
+      if (profile.reentryMode === 'vt') {
+        // Rapid tachycardic incomplete filling -> brisk slightly shallower excursions
+        rvContraction *= 0.82;
+        lvContraction *= 0.86;
+      }
+    }
 
     this.heartRig.updateWavefronts({
       raSpread,
-      raIntensity: profile.reentryMode === 'afib' ? 0 : prop.raWave.intensity,
+      raIntensity: isAfib ? 0 : prop.raWave.intensity,
       raOrigin,
       laSpread,
-      laIntensity: profile.reentryMode === 'afib' ? 0 : prop.laWave.intensity,
+      laIntensity: isAfib ? 0 : prop.laWave.intensity,
       laOrigin,
       rvSpread,
-      rvIntensity: profile.reentryMode === 'vf' ? 0 : prop.rvWave.intensity,
+      rvIntensity: isVf ? 0 : prop.rvWave.intensity,
       rvOrigin,
       rvSlow,
       lvSpread,
-      lvIntensity: profile.reentryMode === 'vf' ? 0 : prop.lvWave.intensity,
+      lvIntensity: isVf ? 0 : prop.lvWave.intensity,
       lvOrigin,
       lvSlow,
       stPlateauIntensity: prop.stPlateauIntensity,
       repolProgress: prop.repolProgress,
       repolIntensity: prop.repolIntensity,
+      raContraction,
+      laContraction,
+      rvContraction,
+      lvContraction,
+      atrialQuiver,
+      ventricularQuiver,
       timeSec,
       profile,
     });
 
-    // 2. Compute true 3D cardiac dipole & real-time lead projection at exact beat millisecond
+    // 3. Compute true 3D cardiac dipole & real-time lead projection at exact beat millisecond
     const win = getBeatStageWindows(leadParams, condition.heartRateBpm);
     const timeInBeatMs = (((cycleProgress % 1) + 1) % 1) * win.cycleMs;
     const dipole = computeDipole3DAtTime(condition, timeInBeatMs, stripTimeMs);
     const projection = computeLeadProjection(condition, dipole, selectedLead, timeInBeatMs);
 
     this.vectorRig.update(dipole, projection, selectedLead);
-
-    // Throttle React telemetry badge callback cleanly (~20 Hz) for zero React overhead
-    if (this.onTelemetry && now - this.lastTelemetryTime > 48) {
-      this.lastTelemetryTime = now;
-      this.onTelemetry({
-        dipole,
-        projection,
-        mechanismTag: profile.mechanismTag,
-      });
-    }
   }
 
   public dispose(): void {
     window.cancelAnimationFrame(this.rafId);
+    this.renderer.domElement.removeEventListener('pointerdown', this.handlePointerDown);
+    this.renderer.domElement.removeEventListener('pointermove', this.handlePointerMove);
+    this.renderer.domElement.removeEventListener('pointerup', this.handlePointerUp);
+    this.renderer.domElement.removeEventListener('pointerleave', this.handlePointerLeave);
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.heartRig.dispose();

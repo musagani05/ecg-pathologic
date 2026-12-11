@@ -213,12 +213,6 @@ export interface Dipole3DSample {
   phase: InstantPhaseKey;
   /** Hex color harmonized with ECG stages. */
   phaseColor: string;
-  /** Compact phase badge label. */
-  phaseLabel: string;
-  /** Human-readable 3D anatomical vector direction. */
-  directionText: string;
-  /** Frontal plane electrical axis in degrees (0° = Left, +90° = Inferior). */
-  frontalAxisDeg: number | null;
 }
 
 export interface LeadProjectionResult {
@@ -229,9 +223,8 @@ export interface LeadProjectionResult {
   leadVoltageMv: number;
   /** Footpoint on the lead axis matching visualVector (guarantees exact 90° perpendicular drop-line). */
   visualFootpoint: THREE.Vector3;
-  /** Polarity classification for educational display. */
+  /** Polarity classification for projection color styling. */
   polarity: 'positive' | 'negative' | 'isoelectric';
-  polarityLabel: string;
 }
 
 export interface VcgLoopData {
@@ -253,16 +246,6 @@ export const PHASE_COLORS: Record<InstantPhaseKey, string> = {
   TP: '#64748b',
 };
 
-const PHASE_LABELS: Record<InstantPhaseKey, string> = {
-  P: 'Gel. P • Depolarisasi Atrium',
-  PR: 'Segmen PR • Perlambatan AV Node',
-  QRS: 'QRS • Depolarisasi Ventrikel',
-  ST: 'Segmen ST • Plateau / Vektor Jejas',
-  T: 'Gel. T • Repolarisasi Ventrikel',
-  U: 'Gel. U • Repolarisasi Purkinje',
-  TP: 'Diastol Listrik (Istirahat)',
-};
-
 /**
  * Maps true dipole magnitude (mV) to scene units (radius ~0..1.75 inside/around heart)
  * using a gentle power curve so small P waves (0.15 mV) and ST injury vectors (0.25 mV)
@@ -272,36 +255,6 @@ export function dipoleMagnitudeToVisualLength(magnitudeMv: number): number {
   if (magnitudeMv < 0.012) return 0;
   const clamped = Math.min(3.5, magnitudeMv);
   return Math.min(1.88, 0.14 + 1.18 * Math.pow(clamped, 0.62));
-}
-
-export function describeVectorDirection3D(v: THREE.Vector3, magnitudeMv: number): string {
-  if (magnitudeMv < 0.025) {
-    return 'Isoelektrik (≈ 0 mV)';
-  }
-  const dir = v.clone().normalize();
-  const parts: string[] = [];
-
-  if (Math.abs(dir.y) >= 0.28) {
-    parts.push(dir.y < 0 ? 'Inferior' : 'Superior');
-  }
-  if (Math.abs(dir.x) >= 0.28) {
-    parts.push(dir.x > 0 ? 'Kiri' : 'Kanan');
-  }
-  if (Math.abs(dir.z) >= 0.28) {
-    parts.push(dir.z > 0 ? 'Anterior' : 'Posterior');
-  }
-
-  if (parts.length === 0) {
-    // Fallback to dominant single axis
-    const ax = Math.abs(dir.x);
-    const ay = Math.abs(dir.y);
-    const az = Math.abs(dir.z);
-    if (ay >= ax && ay >= az) return dir.y < 0 ? 'Inferior' : 'Superior';
-    if (ax >= ay && ax >= az) return dir.x > 0 ? 'Kiri' : 'Kanan';
-    return dir.z > 0 ? 'Anterior' : 'Posterior';
-  }
-
-  return parts.join('-');
 }
 
 function classifyInstantPhase(
@@ -401,35 +354,9 @@ export function computeDipole3DAtTime(
   const visualScale = magnitudeMv > 0.0001 ? visualLen / magnitudeMv : 0;
   const visualVector = vectorMv.clone().multiplyScalar(visualScale);
 
-  const frontalMag = Math.hypot(vectorMv.x, vectorMv.y);
-  let frontalAxisDeg: number | null = null;
-  if (frontalMag >= 0.03) {
-    // Standard clinical convention: 0° = +X (Left), +90° = -Y (Inferior)
-    frontalAxisDeg = Math.round((Math.atan2(-vectorMv.y, vectorMv.x) * 180) / Math.PI);
-  }
-
   let phaseColor = PHASE_COLORS[phase];
   if (phase === 'ST') {
     phaseColor = '#f97316';
-  }
-
-  let phaseLabel = PHASE_LABELS[phase];
-  if (condition.id === 'atrial-fibrillation' && phase === 'P') {
-    phaseLabel = 'Gel. f • Fibrilasi Atrium (Tanpa P)';
-  } else if (condition.id === 'atrial-flutter' && phase === 'P') {
-    phaseLabel = 'Gel. F • Sirkuit Flutter Atrium';
-  } else if (condition.id === 'vf' && phase === 'QRS') {
-    phaseLabel = 'VF • Aktivitas Ventrikel Kacau';
-  } else if (condition.id === 'wpw' && phase === 'PR') {
-    phaseLabel = 'Gel. Delta • Pre-eksitasi Jalur Kent';
-  } else if (condition.id === 'stemi' && phase === 'ST') {
-    phaseLabel = 'Elevasi ST • Vektor Jejas Transmural';
-  } else if (condition.id === 'nstemi' && phase === 'ST') {
-    phaseLabel = 'Depresi ST • Iskemia Subendokardial';
-  } else if (condition.id === 'brugada-syndrome' && phase === 'ST') {
-    phaseLabel = 'Coved ST • Gradien Epikardial RVOT';
-  } else if (condition.id === 'pacemaker' && phase === 'QRS') {
-    phaseLabel = 'Pacing RV Apex • Depolarisasi Pacemaker';
   }
 
   return {
@@ -439,9 +366,6 @@ export function computeDipole3DAtTime(
     visualScale,
     phase,
     phaseColor,
-    phaseLabel,
-    directionText: describeVectorDirection3D(vectorMv, magnitudeMv),
-    frontalAxisDeg,
   };
 }
 
@@ -465,16 +389,13 @@ export function computeLeadProjection(
   const visualFootpoint = axisDir.clone().multiplyScalar(visualScalar);
 
   let polarity: LeadProjectionResult['polarity'] = 'isoelectric';
-  let polarityLabel = 'Isoelektrik (≈ 0)';
   if (leadVoltageMv > 0.03 || (Math.abs(leadVoltageMv) <= 0.03 && projectedMv > 0.04)) {
     polarity = 'positive';
-    polarityLabel = 'Positif (+ Mendekati)';
   } else if (
     leadVoltageMv < -0.03 ||
     (Math.abs(leadVoltageMv) <= 0.03 && projectedMv < -0.04)
   ) {
     polarity = 'negative';
-    polarityLabel = 'Negatif (− Menjauhi)';
   }
 
   return {
@@ -483,7 +404,6 @@ export function computeLeadProjection(
     leadVoltageMv,
     visualFootpoint,
     polarity,
-    polarityLabel,
   };
 }
 

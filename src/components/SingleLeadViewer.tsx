@@ -181,7 +181,7 @@ export function SingleLeadViewer({
         <div>
           <span className="visual-eyebrow">REKAMAN KERTAS EKG (25 mm/dtk • 10 mm/mV)</span>
           <h2 className="visual-title">
-            Lead {leadData.id} — <span className="title-weight-normal">{leadData.viewLabel}</span>
+            Lead {leadData.id}: <span className="title-weight-normal">{leadData.viewLabel}</span>
           </h2>
         </div>
 
@@ -206,7 +206,7 @@ export function SingleLeadViewer({
           >
             {ALL_LEAD_IDS.map((id) => (
               <option key={id} value={id}>
-                Lead {id} — {condition.leads[id].viewLabel}
+                Lead {id} ({condition.leads[id].viewLabel})
               </option>
             ))}
           </select>
@@ -275,7 +275,7 @@ export function SingleLeadViewer({
             </div>
           ) : (
             <div className="ecg-stage-badge neutral">
-              Segmen TP — Garis Dasar Istirahat
+              Segmen TP (Garis Dasar Istirahat)
             </div>
           )}
         </div>

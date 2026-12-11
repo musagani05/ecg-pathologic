@@ -66,9 +66,6 @@ export interface Condition3DProfile {
   myocardialZone: MyocardialZoneMode;
   /** Metabolic / channel / drug repolarization modulation. */
   metabolicMode: MetabolicEffectMode;
-
-  /** Short clinical 3D focus note displayed in subtle badge when relevant. */
-  mechanismTag: string;
 }
 
 const DEFAULT_PROFILE: Condition3DProfile = {
@@ -84,7 +81,6 @@ const DEFAULT_PROFILE: Condition3DProfile = {
   reentryMode: 'none',
   myocardialZone: 'none',
   metabolicMode: 'none',
-  mechanismTag: 'Konduksi Sinus Fisiologis',
 };
 
 function makeProfile(overrides: Partial<Condition3DProfile>): Condition3DProfile {
@@ -97,167 +93,131 @@ function makeProfile(overrides: Partial<Condition3DProfile>): Condition3DProfile
  */
 export const CONDITION_PROFILES_3D: Record<string, Condition3DProfile> = {
   // 1. Fisiologi Normal
-  'normal-sinus-rhythm': makeProfile({
-    mechanismTag: 'SA → AV → His–Purkinje Normal',
-  }),
+  'normal-sinus-rhythm': makeProfile({}),
 
   // 2. Kelainan Aksis & Pembesaran Ruang Jantung
   'p-pulmonale': makeProfile({
     raScale: 1.24,
-    mechanismTag: 'Pembesaran Atrium Kanan (Vektor P Inferior-Anterior)',
   }),
   'p-mitrale': makeProfile({
     laScale: 1.24,
-    mechanismTag: 'Pembesaran Atrium Kiri (Vektor P Terminal Posterior-Kiri)',
   }),
   lvh: makeProfile({
     lvScale: 1.2,
-    mechanismTag: 'Hipertrofi LV (Vektor QRS Besar Kiri-Posterior + Strain)',
   }),
   rvh: makeProfile({
     rvScale: 1.24,
-    mechanismTag: 'Hipertrofi RV (Pergeseran Vektor QRS Kanan-Anterior)',
   }),
   lad: makeProfile({
     blockSite: 'laf',
-    mechanismTag: 'Blok Fasikulus Anterior Kiri → Deviasi Aksis Kiri-Superior',
   }),
   rad: makeProfile({
     blockSite: 'lpf',
-    mechanismTag: 'Blok Fasikulus Posterior Kiri → Deviasi Aksis Kanan-Inferior',
   }),
 
   // 3. Konduksi Intraventrikel & Pre-eksitasi
   rbbb: makeProfile({
     blockSite: 'rbb',
-    mechanismTag: 'Blok RBB → Aktivasi RV Lambat Trans-Septal (Kanan-Anterior)',
   }),
   lbbb: makeProfile({
     blockSite: 'lbb',
-    mechanismTag: 'Blok LBB → Aktivasi LV Lambat Kanan-ke-Kiri (Kiri-Posterior)',
   }),
   lafb: makeProfile({
     blockSite: 'laf',
-    mechanismTag: 'Blok LAF → Gelombang LV Menyapu Inferior → Superior-Kiri',
   }),
   lpfb: makeProfile({
     blockSite: 'lpf',
-    mechanismTag: 'Blok LPF → Gelombang LV Menyapu Superior → Inferior-Kanan',
   }),
   wpw: makeProfile({
     hasAccessoryPathway: true,
-    mechanismTag: 'Jalur Aksesori Kent → Pre-eksitasi Ventrikel (Gelombang Delta)',
   }),
 
   // 4. Iskemia, Infark & Perikardial
   nstemi: makeProfile({
     myocardialZone: 'subendocardial-nstemi',
-    mechanismTag: 'Iskemia Subendokardial LV → Vektor Jejas ST ke Endokardium',
   }),
   stemi: makeProfile({
     myocardialZone: 'anterior-stemi',
-    mechanismTag: 'Infark Transmural Anterior LV → Vektor Jejas ST Anterior-Kiri',
   }),
   'chronic-mi': makeProfile({
     myocardialZone: 'anterior-scar',
-    mechanismTag: 'Jaringan Parut Infark Anterior (Jendela Listrik / Q Patologis)',
   }),
   pericarditis: makeProfile({
     myocardialZone: 'epicardial-pericarditis',
-    mechanismTag: 'Inflamasi Epikardial Difus → Vektor ST Elevasi Difus',
   }),
   'pericardial-effusion': makeProfile({
     myocardialZone: 'pericardial-effusion',
-    mechanismTag: 'Cairan Perikardial Masif → Redaman Voltase Vektor 3D',
   }),
 
   // 5. Bradiaritmia & Blok AV
   'sinus-arrest': makeProfile({
     saActive: false,
     ectopicSite: 'av-junction',
-    mechanismTag: 'SA Node Henti → Pacemaker Escape AV Junction',
   }),
   'av-block-1': makeProfile({
     blockSite: 'av-node',
-    mechanismTag: 'Perlambatan Konduksi AV Node (Interval PR Memanjang)',
   }),
   'mobitz-1': makeProfile({
     blockSite: 'av-node',
-    mechanismTag: 'Kelelahan Progresif AV Node (Wenckebach / Mobitz I)',
   }),
   'mobitz-2': makeProfile({
     blockSite: 'his-distal',
-    mechanismTag: 'Blok Infranodal His–Purkinje Intermiten (Mobitz II)',
   }),
   'av-block-3': makeProfile({
     blockSite: 'av-complete',
-    ectopicSite: 'lv-apex',
-    mechanismTag: 'Blok AV Total → Disosiasi Atrium & Escape Ventrikel',
+    ectopicSite: 'av-junction',
   }),
 
   // 6. Takiaritmia
   pac: makeProfile({
     saActive: false,
     ectopicSite: 'left-atrium',
-    mechanismTag: 'Fokus Ektopik Atrium Prematur (Arah Vektor P Berubah)',
   }),
   pvc: makeProfile({
     saActive: false,
     ectopicSite: 'rv-freewall',
-    mechanismTag: 'Fokus Ektopik Ventrikel → Rambatan Miokard Lambat & Lebar',
   }),
   psvt: makeProfile({
     saActive: false,
     reentryMode: 'avnrt',
-    mechanismTag: 'Sirkuit Re-entry Mikro AV Node (AVNRT)',
   }),
   'atrial-flutter': makeProfile({
     saActive: false,
     reentryMode: 'atrial-flutter',
-    mechanismTag: 'Sirkuit Makro-Reentry Istmus Kavotrikuspid RA (2:1)',
   }),
   'atrial-fibrillation': makeProfile({
     saActive: false,
     reentryMode: 'afib',
-    mechanismTag: 'Gelombang Mikro Kacau Vena Pulmonalis & Bi-Atrium',
   }),
   vt: makeProfile({
     saActive: false,
     ectopicSite: 'lv-apex',
     reentryMode: 'vt',
-    mechanismTag: 'Re-entry Ventrikel Cepat Monomorfik (QRS Lebar)',
   }),
   vf: makeProfile({
     saActive: false,
     reentryMode: 'vf',
-    mechanismTag: 'Turbulensi Multi-Wavelet Ventrikel Kacau (Tanpa QRS)',
   }),
 
   // 7. Metabolik, Obat & Pacemaker
   hyperkalemia: makeProfile({
     metabolicMode: 'hyperkalemia',
-    mechanismTag: 'Hiperkalemia → Konduksi Melambat & Repolarisasi T Runcing',
   }),
   hypokalemia: makeProfile({
     metabolicMode: 'hypokalemia',
-    mechanismTag: 'Hipokalemia → Repolarisasi Memanjang + Gelombang U',
   }),
   'long-qt-syndrome': makeProfile({
     metabolicMode: 'long-qt',
-    mechanismTag: 'Long QT → Fase Plateau & Repolarisasi Ventrikel Memanjang',
   }),
   'brugada-syndrome': makeProfile({
     myocardialZone: 'brugada-rvot',
-    mechanismTag: 'Sindrom Brugada → Gradien Epikardial RVOT (V1–V2 Coved ST)',
   }),
   digoxin: makeProfile({
     metabolicMode: 'digoxin',
-    mechanismTag: 'Efek Digoksin → Perlambatan AV & ST Scooping',
   }),
   pacemaker: makeProfile({
     hasPacemakerLead: true,
     ectopicSite: 'rv-apex-pacemaker',
-    mechanismTag: 'Elektroda Pacemaker di Apeks RV → Pacing Spike & Pola LBBB',
   }),
 };
 

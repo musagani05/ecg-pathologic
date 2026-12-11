@@ -21,17 +21,6 @@ export type StageId = 1 | 2 | 3 | 4;
 
 export type EcgPhaseKey = 'P' | 'PR' | 'QRS' | 'ST_T';
 
-export type ConductionPartId =
-  | 'sa-node'
-  | 'right-atrium'
-  | 'left-atrium'
-  | 'av-node'
-  | 'his-bundle'
-  | 'rbb'
-  | 'lbb'
-  | 'purkinje'
-  | 'right-ventricle'
-  | 'left-ventricle';
 
 export type BlockedConductionTarget =
   | 'av-node'
@@ -41,7 +30,6 @@ export type BlockedConductionTarget =
   | 'left-anterior-fascicle'
   | 'left-posterior-fascicle';
 
-export type IschemicZoneTarget = 'anterior-lv' | 'inferior' | 'subendocardial-lv';
 
 export type HypertrophyZoneTarget =
   | 'right-atrium'
@@ -84,16 +72,6 @@ export interface LeadPerspective {
   params: LeadWaveParams;
 }
 
-export interface HeartVectorSpec {
-  id: string;
-  label: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  color: string;
-  dashed?: boolean;
-}
 
 export interface ProcessStageDetail {
   id: StageId;
@@ -103,8 +81,6 @@ export interface ProcessStageDetail {
   ecgWaveTitle: string;
   accentColor: string;
   softBg: string;
-  activeParts: ConductionPartId[];
-  vectors: HeartVectorSpec[];
   heartStatusCaption: string;
   whatHappensInHeart: string;
   whyEcgLooksLikeThis: string;
@@ -120,7 +96,6 @@ export interface EcgCondition {
   defaultLead: LeadId;
   isNormalBaseline?: boolean;
   blockedTarget?: BlockedConductionTarget;
-  ischemicZone?: IschemicZoneTarget;
   hypertrophyZone?: HypertrophyZoneTarget;
   stages: Record<StageId, ProcessStageDetail>;
   leads: Record<LeadId, LeadPerspective>;
@@ -168,21 +143,9 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       ecgWaveTitle: 'Gelombang P',
       accentColor: '#2563eb',
       softBg: '#eff6ff',
-      activeParts: ['sa-node', 'right-atrium', 'left-atrium'],
-      vectors: [
-        {
-          id: 'vec-atrial',
-          label: 'Vektor Atrium (Kiri-Bawah)',
-          x1: 214,
-          y1: 118,
-          x2: 292,
-          y2: 176,
-          color: '#2563eb',
-        },
-      ],
-      heartStatusCaption: 'SA Node memicu impuls listrik yang menyebar melintasi Atrium Kanan dan Atrium Kiri.',
+      heartStatusCaption: 'SA Node memicu impuls listrik yang menyebar melintasi Right Atrium (RA) dan Left Atrium (LA).',
       whatHappensInHeart:
-        'SA Node di puncak atrium kanan melepaskan impuls otomatis, lalu gelombang listrik menyebar rata ke dinding atrium kanan dan menyeberang ke atrium kiri agar kedua atrium memompa darah masuk ke ventrikel.',
+        'SA Node di puncak Right Atrium (RA) melepaskan impuls otomatis, lalu gelombang listrik menyebar rata ke dinding Right Atrium (RA) dan menyeberang ke Left Atrium (LA) agar kedua atrium memompa darah masuk ke ventrikel.',
       whyEcgLooksLikeThis:
         'Arus depolarisasi atrium mengalir halus ke arah kiri-bawah mendekati elektroda Lead II, sehingga terekam sebagai bukit kecil yang membulat lembut (Gelombang P) namun terbalik di aVR.',
     },
@@ -194,24 +157,11 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       ecgWaveTitle: 'Segmen PR',
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      activeParts: ['av-node', 'his-bundle'],
-      vectors: [
-        {
-          id: 'vec-av-delay',
-          label: 'Konduksi Lambat AV → His',
-          x1: 262,
-          y1: 194,
-          x2: 274,
-          y2: 224,
-          color: '#d97706',
-          dashed: true,
-        },
-      ],
       heartStatusCaption: 'AV Node menahan impuls sejenak sebelum meneruskannya ke Bundle of His.',
       whatHappensInHeart:
         'Setibanya di AV Node, laju hantaran listrik sengaja diperlambat secara drastis. Jeda singkat ini memberi waktu bagi atrium untuk menuntaskan pengisian darah ke ventrikel sebelum ventrikel berkontraksi.',
       whyEcgLooksLikeThis:
-        'Ukuran jaringan AV Node dan Bundle of His sangat kecil sehingga arus listriknya tidak cukup kuat terdeteksi di kulit—kertas EKG pun menggambar garis lurus mendatar (Segmen PR).',
+        'Ukuran jaringan AV Node dan Bundle of His sangat kecil sehingga arus listriknya tidak cukup kuat terdeteksi di kulit. Akibatnya, kertas EKG menggambar garis lurus mendatar (Segmen PR).',
     },
     3: {
       id: 3,
@@ -221,31 +171,9 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       ecgWaveTitle: 'Kompleks QRS',
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['his-bundle', 'rbb', 'lbb', 'purkinje', 'right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-septal',
-          label: '1. Vektor Septum',
-          x1: 288,
-          y1: 254,
-          x2: 248,
-          y2: 242,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-lv-main',
-          label: '2. Vektor Utama Ventrikel',
-          x1: 274,
-          y1: 240,
-          x2: 344,
-          y2: 326,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption: 'Impuls melesat lewat RBB, LBB, dan Purkinje untuk mengaktifkan kedua ventrikel serempak.',
       whatHappensInHeart:
-        'Impuls meluncur sangat cepat melalui cabang kanan (RBB), cabang kiri (LBB), dan serabut Purkinje. Sekat jantung aktif lebih dulu dari kiri ke kanan, disusul kontraksi serentak seluruh otot ventrikel yang didominasi dinding tebal ventrikel kiri.',
+        'Impuls meluncur sangat cepat melalui cabang kanan (RBB), cabang kiri (LBB), dan Purkinje Fibers. Sekat jantung aktif lebih dulu dari kiri ke kanan, disusul kontraksi serentak seluruh otot ventrikel yang didominasi dinding tebal Left Ventricle (LV).',
       whyEcgLooksLikeThis:
         'Karena penyebaran Purkinje berlangsung cepat dan massa otot ventrikel sangat besar, terbentuk lonjakan gelombang yang curam, tinggi, dan sempit (Kompleks QRS).',
     },
@@ -257,18 +185,6 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       ecgWaveTitle: 'Segmen ST & Gelombang T',
       accentColor: '#059669',
       softBg: '#ecfdf5',
-      activeParts: ['right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-repol',
-          label: 'Vektor Repolarisasi (Searah QRS)',
-          x1: 278,
-          y1: 248,
-          x2: 338,
-          y2: 318,
-          color: '#059669',
-        },
-      ],
       heartStatusCaption: 'Otot ventrikel berada di fase datar (ST) lalu memulihkan muatan dari lapisan luar ke dalam (Gel. T).',
       whatHappensInHeart:
         'Sesaat setelah berkontraksi penuh, seluruh sel ventrikel menahan muatan yang seragam (fase plateau), kemudian memulihkan muatan listriknya (repolarisasi) dimulai dari lapisan luar jantung (epikardium) menuju lapisan dalam.',
@@ -286,7 +202,7 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       stageNotes: {
         1: 'Gelombang P positif halus karena arus atrium bergerak mendekati sisi kiri.',
         2: 'Segmen PR mendatar selama jeda fisiologis di AV Node.',
-        3: 'Tampak lekukan q kecil dari septum diikuti puncak R tegas dari ventrikel kiri.',
+        3: 'Tampak lekukan q kecil dari septum diikuti puncak R tegas dari Left Ventricle (LV).',
         4: 'Segmen ST datar di garis dasar, diikuti Gelombang T positif.',
       },
       params: {
@@ -397,7 +313,7 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       id: 'aVL',
       group: 'Augmented',
       viewLabel: 'Pandangan Lateral Tinggi (−30°)',
-      axisNote: 'Melihat bagian samping-atas dinding ventrikel kiri',
+      axisNote: 'Melihat bagian samping-atas dinding Left Ventricle (LV)',
       stageNotes: {
         1: 'Gelombang P positif kecil.',
         2: 'Segmen PR mendatar.',
@@ -455,11 +371,11 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       id: 'V1',
       group: 'Precordial',
       viewLabel: 'Dada Kanan Depan (Parasternal Kanan)',
-      axisNote: 'Dekat atrium kanan dan sekat antar-ventrikel',
+      axisNote: 'Dekat Right Atrium (RA) dan sekat antar-ventrikel',
       stageNotes: {
-        1: 'Gelombang P bifasik (naik lalu turun): awalnya mendekat di atrium kanan, lalu menjauh ke atrium kiri di belakang.',
+        1: 'Gelombang P bifasik (naik lalu turun): awalnya mendekat di Right Atrium (RA), lalu menjauh ke Left Atrium (LA) di belakang.',
         2: 'Segmen PR mendatar.',
-        3: 'Pola rS khas: bukit r kecil saat sekat aktif mendekat ke kanan, disusul lembah S dalam saat arus utama pindah ke ventrikel kiri.',
+        3: 'Pola rS khas: bukit r kecil saat sekat aktif mendekat ke kanan, disusul lembah S dalam saat arus utama pindah ke Left Ventricle (LV).',
         4: 'Segmen ST datar; Gelombang T datar atau sedikit negatif yang masih fisiologis di V1.',
       },
       params: {
@@ -488,7 +404,7 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       stageNotes: {
         1: 'Gelombang P positif kecil.',
         2: 'Segmen PR mendatar.',
-        3: 'Gelombang r lebih tinggi dari V1 namun lembah S masih dominan karena tarikan ventrikel kiri ke belakang.',
+        3: 'Gelombang r lebih tinggi dari V1 namun lembah S masih dominan karena tarikan Left Ventricle (LV) ke belakang.',
         4: 'Segmen ST sangat landai diikuti Gelombang T positif tegas.',
       },
       params: {
@@ -512,7 +428,7 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       id: 'V3',
       group: 'Precordial',
       viewLabel: 'Zona Transisi Depan',
-      axisNote: 'Peralihan dari ventrikel kanan menuju ventrikel kiri',
+      axisNote: 'Peralihan dari Right Ventricle (RV) menuju Left Ventricle (LV)',
       stageNotes: {
         1: 'Gelombang P positif.',
         2: 'Segmen PR mendatar.',
@@ -540,7 +456,7 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       id: 'V4',
       group: 'Precordial',
       viewLabel: 'Apeks Jantung (Midklavikula Kiri)',
-      axisNote: 'Menghadap ujung bawah ventrikel kiri',
+      axisNote: 'Menghadap ujung bawah Left Ventricle (LV)',
       stageNotes: {
         1: 'Gelombang P positif.',
         2: 'Segmen PR mendatar.',
@@ -569,11 +485,11 @@ export const NORMAL_SINUS_CONDITION: EcgCondition = {
       id: 'V5',
       group: 'Precordial',
       viewLabel: 'Dinding Samping Kiri (Aksila Depan)',
-      axisNote: 'Menghadap langsung massa otot tebal ventrikel kiri',
+      axisNote: 'Menghadap langsung massa otot tebal Left Ventricle (LV)',
       stageNotes: {
         1: 'Gelombang P positif.',
         2: 'Segmen PR mendatar.',
-        3: 'Diawali q kecil saat sekat aktif menjauh ke kanan, lalu gelombang R menjulang tinggi saat ventrikel kiri aktif mendekat.',
+        3: 'Diawali q kecil saat sekat aktif menjauh ke kanan, lalu gelombang R menjulang tinggi saat Left Ventricle (LV) aktif mendekat.',
         4: 'Segmen ST datar diikuti Gelombang T positif searah QRS.',
       },
       params: {
@@ -673,7 +589,7 @@ const P_PULMONALE_CONDITION: EcgCondition = {
   id: 'p-pulmonale',
   domainId: 'kelainan-aksis-ruang',
   domainName: 'Kelainan Aksis & Pembesaran Ruang Jantung',
-  name: 'Pembesaran Atrium Kanan (P Pulmonale)',
+  name: 'Pembesaran Right Atrium (RA) (P Pulmonale)',
   noteReferencePath: 'src/notes/1.1 P Pulmonale.md',
   heartRateBpm: 75,
   defaultLead: 'II',
@@ -681,42 +597,30 @@ const P_PULMONALE_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['sa-node', 'right-atrium', 'left-atrium'],
-      vectors: [
-        {
-          id: 'vec-rae-dominant',
-          label: 'Vektor Atrium Kanan Membesar (+60° s/d +75°)',
-          x1: 212,
-          y1: 112,
-          x2: 274,
-          y2: 184,
-          color: '#2563eb',
-        },
-      ],
       heartStatusCaption:
-        'Atrium kanan yang menebal dan berdilatasi menghasilkan vektor depolarisasi besar ke arah inferior-anterior (+60° s/d +75°).',
+        'Right Atrium (RA) yang menebal dan berdilatasi menghasilkan vektor depolarisasi besar ke arah inferior-anterior (+60° s/d +75°).',
       whatHappensInHeart:
-        'SA Node melepaskan impuls yang mendepolarisasi miokardium atrium kanan yang menebal/berdilatasi dengan massa seluler lebih besar, lalu disusul depolarisasi normal atrium kiri.',
+        'SA Node melepaskan impuls yang mendepolarisasi miokardium Right Atrium (RA) yang menebal/berdilatasi dengan massa seluler lebih besar, lalu disusul depolarisasi normal Left Atrium (LA).',
       whyEcgLooksLikeThis:
-        'Voltase atrium kanan melonjak lurus ke arah Lead II sehingga puncak gelombang P melesat tinggi dan lancip (≥ 2,5 mm), namun turun tepat waktu dengan durasi total tetap normal (<0,12 detik).',
+        'Voltase Right Atrium (RA) melonjak lurus ke arah Lead II sehingga puncak gelombang P melesat tinggi dan lancip (≥ 2,5 mm), namun turun tepat waktu dengan durasi total tetap normal (<0,12 detik).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls tiba di AV Node dan mengalami jeda fisiologis normal sebelum masuk ke berkas His.',
+        'Impuls tiba di AV Node dan mengalami jeda fisiologis normal sebelum masuk ke Bundle of His.',
       whatHappensInHeart:
-        'Setelah kedua atrium selesai terdepolarisasi, impuls listrik melintas dan mengalami perlambatan fisiologis normal di AV junction sebelum diteruskan ke berkas His.',
+        'Setelah kedua atrium selesai terdepolarisasi, impuls listrik melintas dan mengalami perlambatan fisiologis normal di AV junction sebelum diteruskan ke Bundle of His.',
       whyEcgLooksLikeThis:
-        'Tidak ada perbedaan voltase permukaan yang terdeteksi selama jeda nodus AV, sehingga segmen PR tetap mendatar isoelektrik dengan interval PR normal (0,12–0,20 detik).',
+        'Tidak ada perbedaan voltase permukaan yang terdeteksi selama jeda Atrioventricular Node (AV Node), sehingga segmen PR tetap mendatar isoelektrik dengan interval PR normal (0,12–0,20 detik).',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
       heartStatusCaption:
         'Sistem His-Purkinje mengaktivasi septum dan kedua ventrikel secara cepat dan sinkron.',
       whatHappensInHeart:
-        'Impuls meluncur cepat lewat berkas His, RBB, LBB, dan serabut Purkinje, mengaktivasi septum dari kiri ke kanan lalu dinding bebas kedua ventrikel secara serempak.',
+        'Impuls meluncur cepat lewat Bundle of His, RBB, LBB, dan Purkinje Fibers, mengaktivasi septum dari kiri ke kanan lalu dinding bebas kedua ventrikel secara serempak.',
       whyEcgLooksLikeThis:
-        'Terbentuk kompleks QRS berdurasi sempit normal (<0,10 detik) dengan defleksi R dominan positif di Lead II karena aktivitas ventrikel kiri tidak terganggu pada RAE murni.',
+        'Terbentuk kompleks QRS berdurasi sempit normal (<0,10 detik) dengan defleksi R dominan positif di Lead II karena aktivitas Left Ventricle (LV) tidak terganggu pada RAE murni.',
     },
     4: {
       ...NORMAL_SINUS_CONDITION.stages[4],
@@ -744,25 +648,25 @@ const P_PULMONALE_CONDITION: EcgCondition = {
     III: {
       params: { pAmpMv: 0.25, pDurationMs: 98, pSharpness: 'peaked' },
       stageNotes: {
-        1: 'Gelombang P meninggi tajam (+0,25 mV) mengikuti vektor atrium kanan yang lebih vertikal ke arah inferior.',
+        1: 'Gelombang P meninggi tajam (+0,25 mV) mengikuti vektor Right Atrium (RA) yang lebih vertikal ke arah inferior.',
       },
     },
     aVR: {
       params: { pAmpMv: -0.24, pDurationMs: 98, pSharpness: 'peaked' },
       stageNotes: {
-        1: 'Gelombang P negatif lebih dalam dan lancip di aVR karena vektor atrium kanan yang besar bergerak menjauhi bahu kanan.',
+        1: 'Gelombang P negatif lebih dalam dan lancip di aVR karena vektor Right Atrium (RA) yang besar bergerak menjauhi bahu kanan.',
       },
     },
     aVL: {
       params: { pAmpMv: 0.04, pDurationMs: 92 },
       stageNotes: {
-        1: 'Gelombang P tetap kecil di aVL karena aksis vertikal atrium kanan hampir tegak lurus terhadap sudut −30°.',
+        1: 'Gelombang P tetap kecil di aVL karena aksis vertikal Right Atrium (RA) hampir tegak lurus terhadap sudut −30°.',
       },
     },
     aVF: {
       params: { pAmpMv: 0.28, pDurationMs: 98, pSharpness: 'peaked' },
       stageNotes: {
-        1: 'Gelombang P tinggi lancip (+0,28 mV ≥ 2,5 mm) mengonfirmasi pembesaran atrium kanan di aksis inferior.',
+        1: 'Gelombang P tinggi lancip (+0,28 mV ≥ 2,5 mm) mengonfirmasi pembesaran Right Atrium (RA) di aksis inferior.',
       },
     },
     V1: {
@@ -773,13 +677,13 @@ const P_PULMONALE_CONDITION: EcgCondition = {
         pSharpness: 'peaked',
       },
       stageNotes: {
-        1: 'Komponen positif awal P di V1 melonjak (>1,5 mm / +0,20 mV) mencerminkan atrium kanan anterior yang membesar, diikuti komponen negatif akhir normal.',
+        1: 'Komponen positif awal P di V1 melonjak (>1,5 mm / +0,20 mV) mencerminkan Right Atrium (RA) anterior yang membesar, diikuti komponen negatif akhir normal.',
       },
     },
     V2: {
       params: { pAmpMv: 0.16, pDurationMs: 98, pSharpness: 'peaked' },
       stageNotes: {
-        1: 'Gelombang P meninggi di prekordial kanan akibat proyeksi vektor atrium kanan ke arah anterior.',
+        1: 'Gelombang P meninggi di prekordial kanan akibat proyeksi vektor Right Atrium (RA) ke arah anterior.',
       },
     },
     V3: {
@@ -801,7 +705,7 @@ const P_MITRALE_CONDITION: EcgCondition = {
   id: 'p-mitrale',
   domainId: 'kelainan-aksis-ruang',
   domainName: 'Kelainan Aksis & Pembesaran Ruang Jantung',
-  name: 'Pembesaran Atrium Kiri (P Mitrale)',
+  name: 'Pembesaran Left Atrium (LA) (P Mitrale)',
   noteReferencePath: 'src/notes/1.2 P Mitrale.md',
   heartRateBpm: 75,
   defaultLead: 'V1',
@@ -809,40 +713,28 @@ const P_MITRALE_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['sa-node', 'right-atrium', 'left-atrium'],
-      vectors: [
-        {
-          id: 'vec-lae-terminal',
-          label: 'Vektor Terminal Atrium Kiri (Posterior-Kiri)',
-          x1: 266,
-          y1: 118,
-          x2: 358,
-          y2: 148,
-          color: '#2563eb',
-        },
-      ],
       heartStatusCaption:
-        'Atrium kiri yang berdilatasi dan melambat menggeser vektor terminal ke posterior-kiri menjauhi V1.',
+        'Left Atrium (LA) yang berdilatasi dan melambat menggeser vektor terminal ke posterior-kiri menjauhi V1.',
       whatHappensInHeart:
-        'SA Node mendepolarisasi atrium kanan secara normal, lalu gelombang listrik menyeberang lebih lambat melalui jalur interatrial yang memanjang pada atrium kiri yang membesar ke arah posterior-kiri.',
+        'SA Node mendepolarisasi Right Atrium (RA) secara normal, lalu gelombang listrik menyeberang lebih lambat melalui jalur interatrial yang memanjang pada Left Atrium (LA) yang membesar ke arah posterior-kiri.',
       whyEcgLooksLikeThis:
         'Di Lead V1, defleksi positif awal kecil disusul gelombang negatif terminal yang lebar (>0,04 dtk) dan dalam (≥1 mm) saat arus menjauh ke belakang. Di Lead II, gelombang P melebar (≥0,12 dtk) dan berlekuk ganda seperti huruf "M" (P mitrale).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melintasi AV Node dengan jeda fisiologis normal sebelum menuju berkas His.',
+        'Impuls melintasi AV Node dengan jeda fisiologis normal sebelum menuju Bundle of His.',
       whatHappensInHeart:
-        'Setelah aktivasi atrium kiri selesai, impuls listrik masuk ke AV junction dan mengalami perlambatan fisiologis normal sebelum diteruskan ke berkas His.',
+        'Setelah aktivasi Left Atrium (LA) selesai, impuls listrik masuk ke AV junction dan mengalami perlambatan fisiologis normal sebelum diteruskan ke Bundle of His.',
       whyEcgLooksLikeThis:
-        'Tidak ada beda potensial permukaan yang terukur selama jeda nodus AV, sehingga segmen PR tampak datar isoelektrik dengan interval PR tetap proporsional.',
+        'Tidak ada beda potensial permukaan yang terukur selama jeda Atrioventricular Node (AV Node), sehingga segmen PR tampak datar isoelektrik dengan interval PR tetap proporsional.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
       heartStatusCaption:
         'Aktivasi ventrikel melalui His-Purkinje berlangsung cepat dan normal.',
       whatHappensInHeart:
-        'Impuls menyebar cepat lewat berkas His, cabang berkas kanan-kiri, dan serabut Purkinje untuk mengaktivasi septum dari kiri ke kanan lalu kedua ventrikel serempak.',
+        'Impuls menyebar cepat lewat Bundle of His, Right Bundle Branch (RBB)-kiri, dan Purkinje Fibers untuk mengaktivasi septum dari kiri ke kanan lalu kedua ventrikel serempak.',
       whyEcgLooksLikeThis:
         'Kompleks QRS tetap berdurasi sempit normal (<0,10 detik) dengan pola rS normal di Lead V1 karena depolarisasi ventrikel tidak terganggu pada LAE murni.',
     },
@@ -861,7 +753,7 @@ const P_MITRALE_CONDITION: EcgCondition = {
       I: {
         params: { pAmpMv: 0.14, pDurationMs: 128, pNotched: true },
         stageNotes: {
-          1: 'Gelombang P melebar (≥0,12 detik) dengan puncak ganda halus (P mitrale) akibat aktivasi atrium kiri yang tertunda.',
+          1: 'Gelombang P melebar (≥0,12 detik) dengan puncak ganda halus (P mitrale) akibat aktivasi Left Atrium (LA) yang tertunda.',
         },
       },
       II: {
@@ -890,7 +782,7 @@ const P_MITRALE_CONDITION: EcgCondition = {
           pDurationMs: 132,
         },
         stageNotes: {
-          1: 'Temuan paling sensitif di V1: komponen negatif terminal P melebar (>0,04 dtk) dan dalam (−0,15 mV ≥ 1 mm) saat vektor atrium kiri menjauh ke posterior.',
+          1: 'Temuan paling sensitif di V1: komponen negatif terminal P melebar (>0,04 dtk) dan dalam (−0,15 mV ≥ 1 mm) saat vektor Left Atrium (LA) menjauh ke posterior.',
         },
       },
       V2: {
@@ -917,7 +809,7 @@ const LVH_CONDITION: EcgCondition = {
   id: 'lvh',
   domainId: 'kelainan-aksis-ruang',
   domainName: 'Kelainan Aksis & Pembesaran Ruang Jantung',
-  name: 'Hipertrofi Ventrikel Kiri (LVH)',
+  name: 'Hipertrofi Left Ventricle (LV) (LVH)',
   noteReferencePath: 'src/notes/1.3 LVH.md',
   heartRateBpm: 75,
   defaultLead: 'V1',
@@ -926,16 +818,16 @@ const LVH_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'Depolarisasi atrium berjalan normal, namun tekanan diastolik LV sering membebani atrium kiri.',
+        'Depolarisasi atrium berjalan normal, namun tekanan diastolik LV sering membebani Left Atrium (LA).',
       whatHappensInHeart:
-        'SA Node memicu depolarisasi atrium secara normal; bila ventrikel kiri yang kaku meneruskan tekanan ke atrium kiri, aktivasi atrium kiri sedikit tertunda.',
+        'SA Node memicu depolarisasi atrium secara normal; bila Left Ventricle (LV) yang kaku meneruskan tekanan ke Left Atrium (LA), aktivasi Left Atrium (LA) sedikit tertunda.',
       whyEcgLooksLikeThis:
-        'Gelombang P dapat tampak normal atau menunjukkan komponen negatif terminal sedikit lebih dalam/lebar di Lead V1 sebagai cerminan regangan atrium kiri penyerta.',
+        'Gelombang P dapat tampak normal atau menunjukkan komponen negatif terminal sedikit lebih dalam/lebar di Lead V1 sebagai cerminan regangan Left Atrium (LA) penyerta.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan kecepatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan kecepatan fisiologis normal.',
       whatHappensInHeart:
         'Konduksi listrik melalui AV junction menuju Bundle of His berlangsung normal tanpa hambatan.',
       whyEcgLooksLikeThis:
@@ -943,31 +835,10 @@ const LVH_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-lvh-septal',
-          label: '1. Vektor Septum',
-          x1: 288,
-          y1: 254,
-          x2: 250,
-          y2: 242,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-lvh-dominant',
-          label: '2. Vektor LV Sangat Kuat (Kiri-Posterior-Kranial)',
-          x1: 274,
-          y1: 244,
-          x2: 364,
-          y2: 326,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
-        'Massa dinding ventrikel kiri yang menebal hebat menghasilkan vektor depolarisasi sangat kuat ke arah kiri-posterior.',
+        'Massa dinding Left Ventricle (LV) yang menebal hebat menghasilkan vektor depolarisasi sangat kuat ke arah kiri-posterior.',
       whatHappensInHeart:
-        'Setelah septum aktif normal dari kiri ke kanan, massa otot ventrikel kiri yang menebal jauh lebih banyak terdepolarisasi sehingga gaya listrik resultan tertarik kuat ke belakang dan kiri.',
+        'Setelah septum aktif normal dari kiri ke kanan, massa otot Left Ventricle (LV) yang menebal jauh lebih banyak terdepolarisasi sehingga gaya listrik resultan tertarik kuat ke belakang dan kiri.',
       whyEcgLooksLikeThis:
         'Di Lead V1 terbentuk r septal kecil disusul gelombang S sangat dalam (−1,95 mV) menjauhi elektroda; di Lead V5–V6 gelombang R menjulang tinggi (+2,02 mV) dengan durasi QRS di batas atas (0,11 detik).',
     },
@@ -978,7 +849,7 @@ const LVH_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Tekanan dan ketebalan dinding LV membalik urutan repolarisasi menjadi dari dalam ke luar (LV Strain).',
       whatHappensInHeart:
-        'Beban tekanan tinggi dan penebalan miosit membalikkan pemulihan listrik ventrikel kiri sehingga berjalan dari endokardium ke epikardium (kebalikan dari fisiologi normal).',
+        'Beban tekanan tinggi dan penebalan miosit membalikkan pemulihan listrik Left Ventricle (LV) sehingga berjalan dari endokardium ke epikardium (kebalikan dari fisiologi normal).',
       whyEcgLooksLikeThis:
         'Muncul diskordansi repolarisasi sekunder: di V1–V2 tampak elevasi ST konkaf sekunder dengan T tegak, sedangkan di lead lateral (V5–V6, I, aVL) tampak depresi ST landai dan inversi T (pola LV strain).',
     },
@@ -1035,7 +906,7 @@ const LVH_CONDITION: EcgCondition = {
           tAmpMv: 0.34,
         },
         stageNotes: {
-          1: 'Komponen negatif terminal P di V1 tampak sedikit lebih dalam (−0,12 mV) akibat beban tekanan atrium kiri penyerta.',
+          1: 'Komponen negatif terminal P di V1 tampak sedikit lebih dalam (−0,12 mV) akibat beban tekanan Left Atrium (LA) penyerta.',
           3: 'Gelombang r septal kecil diikuti gelombang S sangat dalam (−1,95 mV) dibanding acuan normal saat vektor LV menjauh ke posterior-kiri.',
           4: 'Elevasi ST konkaf sekunder dan gelombang T tegak positif (cermin resiprokal dari LV strain, bukan STEMI anterior).',
         },
@@ -1051,7 +922,7 @@ const LVH_CONDITION: EcgCondition = {
           tAmpMv: 0.42,
         },
         stageNotes: {
-          3: 'Gelombang S sangat dalam (−2,02 mV) mencerminkan tarikan kuat massa ventrikel kiri.',
+          3: 'Gelombang S sangat dalam (−2,02 mV) mencerminkan tarikan kuat massa Left Ventricle (LV).',
           4: 'Elevasi ST sekunder konkaf dengan gelombang T tegak.',
         },
       },
@@ -1093,7 +964,7 @@ const LVH_CONDITION: EcgCondition = {
           tAmpMv: -0.28,
         },
         stageNotes: {
-          3: 'Gelombang R tinggi (+1,82 mV) mencerminkan penebalan dinding lateral ventrikel kiri.',
+          3: 'Gelombang R tinggi (+1,82 mV) mencerminkan penebalan dinding lateral Left Ventricle (LV).',
           4: 'Depresi ST landai dan inversi gelombang T asimetris.',
         },
       },
@@ -1106,7 +977,7 @@ const RVH_CONDITION: EcgCondition = {
   id: 'rvh',
   domainId: 'kelainan-aksis-ruang',
   domainName: 'Kelainan Aksis & Pembesaran Ruang Jantung',
-  name: 'Hipertrofi Ventrikel Kanan (RVH)',
+  name: 'Hipertrofi Right Ventricle (RV) (RVH)',
   noteReferencePath: 'src/notes/1.4 RVH.md',
   heartRateBpm: 75,
   defaultLead: 'V1',
@@ -1115,16 +986,16 @@ const RVH_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'Atrium kanan sering ikut terbebani secara retrograd sehingga menghasilkan defleksi awal lebih kuat.',
+        'Right Atrium (RA) sering ikut terbebani secara retrograd sehingga menghasilkan defleksi awal lebih kuat.',
       whatHappensInHeart:
-        'SA Node memicu depolarisasi atrium; bila tekanan tinggi ventrikel kanan menular ke atrium kanan, massa atrium kanan yang membesar menghasilkan voltase awal lebih besar.',
+        'SA Node memicu depolarisasi atrium; bila tekanan tinggi Right Ventricle (RV) menular ke Right Atrium (RA), massa Right Atrium (RA) yang membesar menghasilkan voltase awal lebih besar.',
       whyEcgLooksLikeThis:
         'Gelombang P dapat tampak normal atau menunjukkan gambaran P pulmonale (defleksi positif lebih menonjol di V1 dan tinggi lancip ≥ 2,5 mm di Lead II).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan perlambatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan perlambatan fisiologis normal.',
       whatHappensInHeart:
         'Konduksi listrik melalui AV junction menuju percabangan berkas berjalan normal tanpa hambatan tambahan.',
       whyEcgLooksLikeThis:
@@ -1132,21 +1003,10 @@ const RVH_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-rvh-dominant',
-          label: 'Vektor RV Dominan (Anterior-Kanan-Inferior)',
-          x1: 274,
-          y1: 244,
-          x2: 204,
-          y2: 302,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
-        'Dinding ventrikel kanan yang menebal membelokkan vektor depolarisasi utama ke arah anterior dan kanan.',
+        'Dinding Right Ventricle (RV) yang menebal membelokkan vektor depolarisasi utama ke arah anterior dan kanan.',
       whatHappensInHeart:
-        'Massa miokardium ventrikel kanan yang hipertrofi menghasilkan gaya listrik masif yang mengimbangi lalu melampaui ventrikel kiri, menarik resultan vektor ke kanan, depan, dan bawah.',
+        'Massa miokardium Right Ventricle (RV) yang hipertrofi menghasilkan gaya listrik masif yang mengimbangi lalu melampaui Left Ventricle (LV), menarik resultan vektor ke kanan, depan, dan bawah.',
       whyEcgLooksLikeThis:
         'Di Lead V1 terbentuk gelombang R tinggi abnormal (rasio R/S ≥ 1 atau R ≥ 7 mm) menggantikan S dalam normal, disertai deviasi aksis ke kanan (RAD) dan gelombang S dalam persisten di V5–V6/I.',
     },
@@ -1155,9 +1015,9 @@ const RVH_CONDITION: EcgCondition = {
       accentColor: '#d97706',
       softBg: '#fffbeb',
       heartStatusCaption:
-        'Beban tekanan sistolik membalik arah pemulihan listrik pada ventrikel kanan (RV Strain).',
+        'Beban tekanan sistolik membalik arah pemulihan listrik pada Right Ventricle (RV) (RV Strain).',
       whatHappensInHeart:
-        'Tekanan tinggi dan hipertrofi miosit ventrikel kanan memicu repolarisasi abnormal berjalan dari lapisan dalam (endokardium) ke lapisan luar (epikardium).',
+        'Tekanan tinggi dan hipertrofi miosit Right Ventricle (RV) memicu repolarisasi abnormal berjalan dari lapisan dalam (endokardium) ke lapisan luar (epikardium).',
       whyEcgLooksLikeThis:
         'Muncul diskordansi repolarisasi sekunder di V1–V3 (dan lead inferior) berupa depresi segmen ST landai ke bawah serta inversi gelombang T asimetris (pola RV strain).',
     },
@@ -1182,7 +1042,7 @@ const RVH_CONDITION: EcgCondition = {
           tAmpMv: -0.14,
         },
         stageNotes: {
-          1: 'Gelombang P meninggi lancip (+0,27 mV ≥ 2,5 mm) bila disertai pembesaran atrium kanan.',
+          1: 'Gelombang P meninggi lancip (+0,27 mV ≥ 2,5 mm) bila disertai pembesaran Right Atrium (RA).',
           4: 'Depresi ST ringan dan inversi T dapat muncul di lead inferior sebagai perluasan RV strain.',
         },
       },
@@ -1243,7 +1103,7 @@ const RVH_CONDITION: EcgCondition = {
           tAmpMv: -0.26,
         },
         stageNotes: {
-          1: 'Defleksi positif awal P di V1 menonjol (+0,18 mV) mencerminkan beban atrium kanan penyerta.',
+          1: 'Defleksi positif awal P di V1 menonjol (+0,18 mV) mencerminkan beban Right Atrium (RA) penyerta.',
           3: 'Pembalikan rasio V1: gelombang R tinggi (+1,08 mV ≥ 7 mm; rasio R/S > 1) menggantikan pola rS normal akibat dominasi vektor RV ke anterior-kanan.',
           4: 'Pola RV strain klasik di V1: depresi segmen ST landai ke bawah dan inversi gelombang T asimetris.',
         },
@@ -1287,7 +1147,7 @@ const RVH_CONDITION: EcgCondition = {
       V6: {
         params: { qAmpMv: -0.04, rAmpMv: 0.54, sAmpMv: -0.68 },
         stageNotes: {
-          3: 'Rasio S/R > 1 di V6 (−0,68 vs +0,54 mV) karena gaya ventrikel kanan menarik vektor menjauhi sisi kiri.',
+          3: 'Rasio S/R > 1 di V6 (−0,68 vs +0,54 mV) karena gaya Right Ventricle (RV) menarik vektor menjauhi sisi kiri.',
         },
       },
     },
@@ -1308,16 +1168,16 @@ const LAD_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu impuls yang menyebar normal melintasi atrium kanan dan kiri.',
+        'SA Node memicu impuls yang menyebar normal melintasi Right Atrium (RA) dan Left Atrium (LA).',
       whatHappensInHeart:
-        'Depolarisasi atrium berjalan normal dari nodus SA ke arah inferior-anterior melintasi kedua atrium tanpa gangguan.',
+        'Depolarisasi atrium berjalan normal dari Sinoatrial Node (SA Node) ke arah inferior-anterior melintasi kedua atrium tanpa gangguan.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P positif halus yang normal di Lead I, II, dan aVF dengan durasi dan amplitudo fisiologis.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan perlambatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan perlambatan fisiologis normal.',
       whatHappensInHeart:
         'Impuls listrik mengalami jeda normal di AV junction sebelum memasuki sistem trifasikular ventrikel.',
       whyEcgLooksLikeThis:
@@ -1325,31 +1185,10 @@ const LAD_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-lad-initial',
-          label: '1. Awal ke Inferior (Fasikel Posterior)',
-          x1: 280,
-          y1: 246,
-          x2: 298,
-          y2: 296,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-lad-superior',
-          label: '2. Resultan Utama ke Kiri-Atas (−30° s/d −90°)',
-          x1: 282,
-          y1: 266,
-          x2: 360,
-          y2: 214,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Aktivasi awal turun lewat fasikel posterior, lalu resultan gaya listrik tertarik kuat ke kiri-atas (superior).',
       whatHappensInHeart:
-        'Ventrikel awalnya teraktivasi ke inferior melalui fasikel posterior, lalu dinding superior-anterolateral ventrikel kiri mendominasi (atau teraktivasi belakangan akibat hambatan fasikel anterior) sehingga vektor rata-rata berotasi ke kiri-atas (−30° hingga −90°).',
+        'Ventrikel awalnya teraktivasi ke inferior melalui fasikel posterior, lalu dinding superior-anterolateral Left Ventricle (LV) mendominasi (atau teraktivasi belakangan akibat hambatan fasikel anterior) sehingga vektor rata-rata berotasi ke kiri-atas (−30° hingga −90°).',
       whyEcgLooksLikeThis:
         'Di Lead I (0°) dan aVL (−30°), arus yang mendekat sejajar menghasilkan gelombang R tinggi (pola qR sempit); sebaliknya di Lead II, III, dan aVF arus menjauh ke atas membentuk pola rS dengan S lebih dalam daripada r (S > r).',
     },
@@ -1369,14 +1208,14 @@ const LAD_CONDITION: EcgCondition = {
         params: {
           qAmpMv: -0.08,
           qDurationMs: 18,
-          rAmpMv: 1.24,
+          rAmpMv: 0.96,
           rDurationMs: 46,
           sAmpMv: 0,
           tAmpMv: 0.28,
         },
         stageNotes: {
           1: 'Gelombang P positif halus normal di Lead I.',
-          3: 'Pola qR sempit dengan gelombang R dominan tinggi (+1,24 mV) karena vektor utama berotasi ke kiri-atas sejajar Lead I (0°).',
+          3: 'Pola qR sempit dengan gelombang R dominan tinggi (+0,96 mV) karena vektor utama berotasi ke kiri-atas sejajar Lead I (0°).',
           4: 'Segmen ST isoelektrik dan gelombang T positif konkordan pada LAD terisolasi.',
         },
       },
@@ -1397,11 +1236,11 @@ const LAD_CONDITION: EcgCondition = {
           qAmpMv: 0,
           rAmpMv: 0.14,
           rDurationMs: 18,
-          sAmpMv: -1.16,
+          sAmpMv: -1.56,
           sDurationMs: 60,
         },
         stageNotes: {
-          3: 'Gelombang S sangat dalam (−1,16 mV) di Lead III karena vektor ventrikel bergerak menjauhi kuadran inferior kanan.',
+          3: 'Gelombang S sangat dalam (−1,56 mV) di Lead III karena vektor ventrikel bergerak menjauhi kuadran inferior kanan.',
         },
       },
       aVR: {
@@ -1462,7 +1301,7 @@ const RAD_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu impuls yang menyebar normal melintasi atrium kanan dan kiri.',
+        'SA Node memicu impuls yang menyebar normal melintasi Right Atrium (RA) dan Left Atrium (LA).',
       whatHappensInHeart:
         'Depolarisasi atrium berjalan normal dari SA Node ke arah inferior-anterior melintasi dinding kedua atrium.',
       whyEcgLooksLikeThis:
@@ -1471,39 +1310,18 @@ const RAD_CONDITION: EcgCondition = {
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan perlambatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan perlambatan fisiologis normal.',
       whatHappensInHeart:
-        'Gelombang listrik melalui AV junction dan berkas His dengan jeda fisiologis normal sebelum menuju cabang ventrikel.',
+        'Gelombang listrik melalui AV junction dan Bundle of His dengan jeda fisiologis normal sebelum menuju cabang ventrikel.',
       whyEcgLooksLikeThis:
         'Tidak ada perbedaan voltase netto di permukaan tubuh sehingga tercatat garis datar isoelektrik pada segmen PR.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-rad-initial',
-          label: '1. Awal ke Kiri-Atas (Fasikel Anterior)',
-          x1: 280,
-          y1: 244,
-          x2: 332,
-          y2: 228,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-rad-main',
-          label: '2. Resultan Utama ke Kanan-Bawah (+100° s/d +120°)',
-          x1: 274,
-          y1: 250,
-          x2: 214,
-          y2: 326,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Aktivasi awal mengarah ke kiri-atas lalu resultan gaya listrik tertarik ke kanan dan inferior (+100° s/d +120°).',
       whatHappensInHeart:
-        'Impuls awal menyebar ke superior-kiri via fasikel anterior, lalu disusul depolarisasi dominan ventrikel kanan atau dinding inferior-posterior yang menarik resultan vektor ke kanan dan bawah.',
+        'Impuls awal menyebar ke superior-kiri via fasikel anterior, lalu disusul depolarisasi dominan Right Ventricle (RV) atau dinding inferior-posterior yang menarik resultan vektor ke kanan dan bawah.',
       whyEcgLooksLikeThis:
         'Di Lead I (0°) dan aVL, arus yang menjauh ke kanan membentuk pola rS dengan S jauh lebih dalam daripada r (S > r); di Lead III (+120°) dan aVF, arus mengarah langsung membentuk gelombang R tinggi dengan R III > R II.',
     },
@@ -1616,16 +1434,16 @@ const RBBB_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls yang menyebar normal melintasi dinding atrium kanan dan kiri tanpa gangguan.',
+        'Sinoatrial Node (SA Node) melepaskan impuls yang menyebar normal melintasi dinding Right Atrium (RA) dan Left Atrium (LA) tanpa gangguan.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal dengan defleksi positif halus di Lead II dan pola bifasik normal di Lead V1.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan jeda fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan jeda fisiologis normal.',
       whatHappensInHeart:
         'Gelombang listrik melalui AV junction dan Bundle of His dengan perlambatan fisiologis normal sebelum tiba di percabangan berkas.',
       whyEcgLooksLikeThis:
@@ -1633,32 +1451,10 @@ const RBBB_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: ['his-bundle', 'lbb', 'purkinje', 'left-ventricle', 'right-ventricle'],
-      vectors: [
-        {
-          id: 'vec-rbbb-lv',
-          label: '1. LV Aktif Normal via LBB',
-          x1: 284,
-          y1: 240,
-          x2: 344,
-          y2: 318,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-rbbb-rv',
-          label: '2. Aktivasi Lambat RV (Anterior-Kanan)',
-          x1: 274,
-          y1: 268,
-          x2: 204,
-          y2: 264,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
-        'Cabang kanan (RBB) terputus: ventrikel kiri aktif normal via LBB, lalu ventrikel kanan menyusul lambat antar-sel.',
+        'Cabang kanan (RBB) terputus: Left Ventricle (LV) aktif normal via LBB, lalu Right Ventricle (RV) menyusul lambat antar-sel.',
       whatHappensInHeart:
-        'Karena transmisi RBB terblokir, impuls turun lewat LBB mengaktifkan septum kiri-ke-kanan lalu dinding ventrikel kiri secara normal; baru setelahnya impuls merambat lambat sel-ke-sel mengaktifkan ventrikel kanan paling akhir.',
+        'Karena transmisi RBB terblokir, impuls turun lewat LBB mengaktifkan septum kiri-ke-kanan lalu dinding Left Ventricle (LV) secara normal; baru setelahnya impuls merambat lambat sel-ke-sel mengaktifkan Right Ventricle (RV) paling akhir.',
       whyEcgLooksLikeThis:
         'Di Lead V1 terbentuk pola trifasik rSR\' ("telinga kelinci") dengan puncak akhir R\' tinggi dan lebar (QRS ≥ 0,12 dtk), sedangkan di lead lateral (I, V5–V6) muncul gelombang S terminal yang lebar dan tumpul.',
     },
@@ -1667,9 +1463,9 @@ const RBBB_CONDITION: EcgCondition = {
       accentColor: '#d97706',
       softBg: '#fffbeb',
       heartStatusCaption:
-        'Keterlambatan aktivasi ventrikel kanan mengubah urutan repolarisasi lokal sehingga ST-T di V1 berlawanan dengan R\'.',
+        'Keterlambatan aktivasi Right Ventricle (RV) mengubah urutan repolarisasi lokal sehingga ST-T di V1 berlawanan dengan R\'.',
       whatHappensInHeart:
-        'Depolarisasi dinding ventrikel kanan yang sangat terlambat memicu perambatan pemulihan listrik (repolarisasi) abnormal pada sisi kanan jantung.',
+        'Depolarisasi dinding Right Ventricle (RV) yang sangat terlambat memicu perambatan pemulihan listrik (repolarisasi) abnormal pada sisi kanan jantung.',
       whyEcgLooksLikeThis:
         'Muncul kelainan repolarisasi sekunder (diskordansi) di V1–V3 berupa depresi segmen ST ringan dan inversi gelombang T asimetris berlawanan arah dengan R\', sementara gelombang T di lead lateral tetap tegak normal.',
     },
@@ -1679,7 +1475,7 @@ const RBBB_CONDITION: EcgCondition = {
       I: {
         params: { sAmpMv: -0.36, sDurationMs: 62 },
         stageNotes: {
-          3: 'Tampak gelombang S terminal yang lebar dan tumpul akibat vektor lambat ventrikel kanan yang menjauh ke kanan.',
+          3: 'Tampak gelombang S terminal yang lebar dan tumpul akibat vektor lambat Right Ventricle (RV) yang menjauh ke kanan.',
           4: 'Gelombang T di Lead I tetap tegak positif normal pada RBBB murni.',
         },
       },
@@ -1767,16 +1563,16 @@ export const LBBB_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls yang mendepolarisasi atrium kanan dan kiri secara berurutan tanpa hambatan.',
+        'Sinoatrial Node (SA Node) melepaskan impuls yang mendepolarisasi Right Atrium (RA) dan Left Atrium (LA) secara berurutan tanpa hambatan.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P dengan morfologi normal di Lead II dan pola bifasik normal di Lead V1.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan jeda fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan jeda fisiologis normal.',
       whatHappensInHeart:
         'Gelombang listrik melalui AV junction dan Bundle of His dengan perlambatan konduksi normal sebelum tiba di percabangan berkas.',
       whyEcgLooksLikeThis:
@@ -1784,32 +1580,10 @@ export const LBBB_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: ['his-bundle', 'rbb', 'purkinje', 'right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-lbbb-rv',
-          label: '1. RV & Septum Kanan-ke-Kiri via RBB',
-          x1: 282,
-          y1: 242,
-          x2: 214,
-          y2: 282,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-lbbb-lv',
-          label: '2. Aktivasi Lambat LV (Kiri-Posterior)',
-          x1: 278,
-          y1: 272,
-          x2: 356,
-          y2: 298,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
-        'Cabang kiri (LBB) terputus: RV & septum aktif kanan-ke-kiri via RBB, lalu ventrikel kiri menyusul lambat.',
+        'Cabang kiri (LBB) terputus: RV & septum aktif kanan-ke-kiri via RBB, lalu Left Ventricle (LV) menyusul lambat.',
       whatHappensInHeart:
-        'Konduksi terhenti di cabang berkas kiri sehingga impuls turun eksklusif lewat RBB, mendepolarisasi RV dan septum dari kanan ke kiri, lalu merambat sangat lambat miosit-ke-miosit menuju dinding bebas LV.',
+        'Konduksi terhenti di Left Bundle Branch (LBB) sehingga impuls turun eksklusif lewat RBB, mendepolarisasi RV dan septum dari kanan ke kiri, lalu merambat sangat lambat miosit-ke-miosit menuju dinding bebas LV.',
       whyEcgLooksLikeThis:
         'Di Lead V1, seluruh vektor menjauh ke posterior-kiri sehingga membentuk kompleks QS lebar dan dalam (QRS ≥ 0,12 dtk); sedangkan di lead lateral (I, aVL, V5–V6) gelombang q septal hilang dan digantikan gelombang R tunggal lebar bertakik ("M").',
     },
@@ -1820,7 +1594,7 @@ export const LBBB_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Asinkroni depolarisasi mengubah urutan repolarisasi sehingga ST-T selalu berlawanan arah dengan QRS (diskordan).',
       whatHappensInHeart:
-        'Ventrikel kanan yang aktif lebih dulu memulai pemulihan listrik lebih awal sebelum dinding ventrikel kiri selesai mengalami repolarisasi.',
+        'Right Ventricle (RV) yang aktif lebih dulu memulai pemulihan listrik lebih awal sebelum dinding Left Ventricle (LV) selesai mengalami repolarisasi.',
       whyEcgLooksLikeThis:
         'Muncul diskordansi ST-T sekunder: di V1–V3 (QRS negatif) tampak elevasi ST sekunder dan gelombang T tegak lebar, sedangkan di lead lateral (I, aVL, V5–V6) tampak depresi ST dan inversi T asimetris.',
     },
@@ -2012,44 +1786,23 @@ export const LAFB_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik yang menyebar normal melintasi miokardium atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik yang menyebar normal melintasi miokardium Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P positif halus normal di Lead II dengan interval PR fisiologis (0,12–0,20 dtk).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan perlambatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan perlambatan fisiologis normal.',
       whatHappensInHeart:
-        'Impuls listrik menyeberangi AV junction dan berkas His secara normal sebelum tiba di percabangan berkas.',
+        'Impuls listrik menyeberangi AV junction dan Bundle of His secara normal sebelum tiba di percabangan berkas.',
       whyEcgLooksLikeThis:
         'Tidak ada beda potensial di permukaan tubuh sehingga tercatat segmen PR datar isoelektrik.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-lafb-init',
-          label: '1. Awal ke Inferior-Kanan (Fasikel Posterior)',
-          x1: 280,
-          y1: 246,
-          x2: 298,
-          y2: 298,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-lafb-main',
-          label: '2. Belokan Tajam ke Superior-Kiri (−45° s/d −90°)',
-          x1: 282,
-          y1: 266,
-          x2: 362,
-          y2: 212,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Fasikel anterior terblok: aktivasi awal turun lewat fasikel posterior, lalu berbelok tajam ke superior-kiri.',
       whatHappensInHeart:
@@ -2162,44 +1915,23 @@ export const LPFB_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik yang menjalar normal melintasi dinding atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik yang menjalar normal melintasi dinding Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal dengan defleksi positif halus di Lead III dan Lead II disertai interval PR fisiologis (0,12–0,20 dtk).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan perlambatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan perlambatan fisiologis normal.',
       whatHappensInHeart:
-        'Impuls melewati AV junction dan berkas His secara normal sebelum tiba di percabangan berkas.',
+        'Impuls melewati AV junction dan Bundle of His secara normal sebelum tiba di percabangan berkas.',
       whyEcgLooksLikeThis:
         'Tidak ada beda potensial yang terdeteksi di permukaan tubuh sehingga tercatat segmen PR datar isoelektrik.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-lpfb-init',
-          label: '1. Awal ke Superior-Kiri (Fasikel Anterior)',
-          x1: 283,
-          y1: 242,
-          x2: 344,
-          y2: 214,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-lpfb-main',
-          label: '2. Belokan Kuat ke Inferior-Kanan (+110° s/d +120°)',
-          x1: 284,
-          y1: 264,
-          x2: 242,
-          y2: 344,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Fasikel posterior terblok: aktivasi awal ke superior-kiri lewat fasikel anterior, lalu berbelok kuat ke inferior-kanan.',
       whatHappensInHeart:
@@ -2310,9 +2042,9 @@ export const WPW_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik yang menyebar normal melintasi dinding atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik yang menyebar normal melintasi dinding Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal yang bersumber dari nodus sinus (positif di Lead II dan bifasik normal di Lead V1).',
     },
@@ -2320,40 +2052,17 @@ export const WPW_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[2],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['av-node', 'his-bundle', 'right-ventricle', 'left-ventricle'],
       heartStatusCaption:
-        'Jalur aksesori (berkas Kent) memintas jeda AV Node sehingga segmen PR memendek tajam (< 0,12 dtk).',
+        'Accessory Pathway (Bundle of Kent) memintas jeda AV Node sehingga segmen PR memendek tajam (< 0,12 dtk).',
       whatHappensInHeart:
-        'Impuls terbagi dua: sebagian tertahan normal di AV Node, sementara sebagian lainnya meluncur cepat melewati jalur aksesori otot (bypass tract) langsung menuju miokardium ventrikel tanpa jeda.',
+        'Impuls terbagi dua: sebagian tertahan normal di AV Node, sementara sebagian lainnya meluncur cepat melewati Accessory Pathway otot (bypass tract) langsung menuju miokardium ventrikel tanpa jeda.',
       whyEcgLooksLikeThis:
         'Garis datar isoelektrik segmen PR menghilang dan interval PR memendek (< 0,12 dtk) karena aktivasi ventrikel dimulai secara prematur.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: ['his-bundle', 'rbb', 'lbb', 'purkinje', 'left-ventricle', 'right-ventricle'],
-      vectors: [
-        {
-          id: 'vec-wpw-delta',
-          label: '1. Pre-eksitasi Awal / Gel. Delta (Miosit-ke-Miosit)',
-          x1: 350,
-          y1: 204,
-          x2: 260,
-          y2: 238,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-wpw-fusion',
-          label: '2. Fusi Jalur His-Purkinje Normal',
-          x1: 282,
-          y1: 244,
-          x2: 336,
-          y2: 318,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
-        'Kompleks QRS merupakan fusi: pre-eksitasi lambat lewat jalur aksesori (gelombang delta) disusul aktivasi cepat His-Purkinje.',
+        'Kompleks QRS merupakan fusi: pre-eksitasi lambat lewat Accessory Pathway (gelombang delta) disusul aktivasi cepat His-Purkinje.',
       whatHappensInHeart:
         'Impuls dari jalur pintas menginvasi miokardium ventrikel lebih awal secara lambat antarsel (membentuk gelombang delta), lalu disusul impuls normal yang menembus AV Node dan menyebar cepat lewat His-Purkinje.',
       whyEcgLooksLikeThis:
@@ -2459,7 +2168,7 @@ export const WPW_CONDITION: EcgCondition = {
         },
         stageNotes: {
           1: 'Gelombang P normal sebelum pre-eksitasi dimulai.',
-          2: 'Segmen PR menghilang (PR 0,10 dtk) akibat hantaran cepat lewat jalur aksesori.',
+          2: 'Segmen PR menghilang (PR 0,10 dtk) akibat hantaran cepat lewat Accessory Pathway.',
           3: 'Tanjakan landai gelombang delta positif menyatu menjadi R tinggi (+0,96 mV; QRS 0,13 dtk) khas WPW tipe A (jalur kiri).',
           4: 'Depresi ST dan inversi T sekunder yang diskordan terhadap defleksi R/delta positif.',
         },
@@ -2511,23 +2220,22 @@ export const NSTEMI_CONDITION: EcgCondition = {
   noteReferencePath: 'src/notes/3.1 NSTEMI.md',
   heartRateBpm: 82,
   defaultLead: 'V5',
-  ischemicZone: 'subendocardial-lv',
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik secara normal melintasi miokardium atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik secara normal melintasi miokardium Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal yang positif di Lead II dan V5 dengan interval PR fisiologis (0,12–0,20 dtk).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan jeda normal; segmen PR menjadi garis acuan dasar.',
+        'Impuls melewati AV Node dan Bundle of His dengan jeda normal; segmen PR menjadi garis acuan dasar.',
       whatHappensInHeart:
-        'Impuls listrik dihantarkan melalui AV junction dan berkas His dengan perlambatan konduksi normal sebelum mencapai cabang berkas.',
+        'Impuls listrik dihantarkan melalui AV junction dan Bundle of His dengan perlambatan konduksi normal sebelum mencapai Bundle Branch.',
       whyEcgLooksLikeThis:
         'Tercatat garis datar isoelektrik pada segmen PR yang berfungsi sebagai baseline untuk menilai ada tidaknya depresi segmen ST.',
     },
@@ -2536,7 +2244,7 @@ export const NSTEMI_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Depolarisasi ventrikel tetap menembus dinding dari dalam ke luar sehingga tidak terbentuk gelombang Q patologis baru.',
       whatHappensInHeart:
-        'Karena gangguan iskemia terbatas pada lapisan subendokardium dalam, impuls His-Purkinje tetap mendepolarisasi septum dan lapisan epikardium ventrikel kiri secara normal.',
+        'Karena gangguan iskemia terbatas pada lapisan subendokardium dalam, impuls His-Purkinje tetap mendepolarisasi septum dan lapisan epikardium Left Ventricle (LV) secara normal.',
       whyEcgLooksLikeThis:
         'Di Lead V5 terbentuk kompleks QRS normal (gelombang q septal kecil diikuti R tinggi; durasi < 0,11 dtk) tanpa munculnya gelombang Q patologis infark transmural.',
     },
@@ -2544,21 +2252,10 @@ export const NSTEMI_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-nstemi-injury',
-          label: 'Arus Cedera ST ke Subendokardium (Inward)',
-          x1: 344,
-          y1: 288,
-          x2: 296,
-          y2: 256,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'Iskemia subendokardium menarik vektor cedera ST ke arah dalam rongga ventrikel sehingga V5 merekam depresi ST.',
       whatHappensInHeart:
-        'Miosit subendokardium yang hipoksia mengalami pemendekan fase plateau potensial aksi, menciptakan gradien arus cedera yang mengarah masuk ke rongga ventrikel kiri selama repolarisasi.',
+        'Miosit subendokardium yang hipoksia mengalami pemendekan fase plateau potensial aksi, menciptakan gradien arus cedera yang mengarah masuk ke rongga Left Ventricle (LV) selama repolarisasi.',
       whyEcgLooksLikeThis:
         'Di Lead V5 (memandang dari epikardium luar), vektor cedera yang menjauh ke dalam tercatat sebagai depresi segmen ST horizontal/downsloping (≥ 1 mm) disertai pendataran atau inversi gelombang T simetris, serta elevasi ST resiprokal di aVR.',
     },
@@ -2665,23 +2362,22 @@ export const STEMI_CONDITION: EcgCondition = {
   noteReferencePath: 'src/notes/3.2 STEMI.md',
   heartRateBpm: 92,
   defaultLead: 'V3',
-  ischemicZone: 'anterior-lv',
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal (sering disertai takikardia sinus).',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal (sering disertai takikardia sinus).',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik secara teratur mendepolarisasi miokardium atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik secara teratur mendepolarisasi miokardium Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal yang halus di Lead II, V1, dan V3 tanpa distorsi oleh iskemia ventrikel.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan jeda normal; segmen PR menjadi baseline pengukur elevasi ST.',
+        'Impuls melewati AV Node dan Bundle of His dengan jeda normal; segmen PR menjadi baseline pengukur elevasi ST.',
       whatHappensInHeart:
-        'Impuls listrik merambat menembus AV junction dan berkas His dengan perlambatan fisiologis normal sebelum mencapai cabang berkas.',
+        'Impuls listrik merambat menembus AV junction dan Bundle of His dengan perlambatan fisiologis normal sebelum mencapai Bundle Branch.',
       whyEcgLooksLikeThis:
         'Tercatat garis datar isoelektrik pada segmen PR yang menjadi garis acuan utama untuk menilai besarnya elevasi segmen ST.',
     },
@@ -2690,7 +2386,7 @@ export const STEMI_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Konduksi di zona infark anterior melambat lokal; amplitudo R menyusut dan gelombang S terangkat ke titik J.',
       whatHappensInHeart:
-        'Impuls menyebar melalui cabang berkas ke ventrikel, namun di dinding anterior-apeks yang mengalami oklusi LAD akut, depolarisasi melemah dan sebagian miosit mulai kehilangan eksitabilitas.',
+        'Impuls menyebar melalui Bundle Branch ke ventrikel, namun di dinding anterior-apeks yang mengalami oklusi LAD akut, depolarisasi melemah dan sebagian miosit mulai kehilangan eksitabilitas.',
       whyEcgLooksLikeThis:
         'Di Lead V3, gelombang R tampak menurun dan gelombang S mendangkal terangkat menyatu dengan titik J, sering disertai kemunculan gelombang Q awal seiring terbentuknya nekrosis transmural.',
     },
@@ -2698,17 +2394,6 @@ export const STEMI_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      vectors: [
-        {
-          id: 'vec-stemi-outward',
-          label: 'Arus Cedera Transmural ke Epikardium (Outward)',
-          x1: 312,
-          y1: 274,
-          x2: 368,
-          y2: 314,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Iskemia transmural memancarkan arus cedera ke arah luar epikardium, membentuk elevasi ST konveks & gel. T hiperakut.',
       whatHappensInHeart:
@@ -2842,39 +2527,27 @@ export const CHRONIC_MI_CONDITION: EcgCondition = {
   noteReferencePath: 'src/notes/3.3 MI.md',
   heartRateBpm: 75,
   defaultLead: 'V2',
-  ischemicZone: 'anterior-lv',
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik secara teratur mendepolarisasi miokardium atrium kanan dan kiri secara normal.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik secara teratur mendepolarisasi miokardium Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal yang halus di Lead II dan V2 dengan interval PR fisiologis (0,12–0,20 dtk).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan perlambatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan perlambatan fisiologis normal.',
       whatHappensInHeart:
-        'Impuls listrik merambat melintasi AV junction dan berkas His secara normal sebelum memasuki cabang berkas.',
+        'Impuls listrik merambat melintasi AV junction dan Bundle of His secara normal sebelum memasuki Bundle Branch.',
       whyEcgLooksLikeThis:
         'Tidak ada perbedaan potensial listrik di permukaan tubuh sehingga tercatat segmen PR datar isoelektrik.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-mi-window',
-          label: 'Vektor Menjauh dari Jaringan Parut Anterior',
-          x1: 298,
-          y1: 274,
-          x2: 364,
-          y2: 244,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Jaringan parut anterior inaktif secara elektrik; vektor dinding sehat menarik gaya listrik menjauh dari V2.',
       whatHappensInHeart:
@@ -2969,9 +2642,9 @@ export const PERICARDITIS_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal (sering disertai takikardia sinus).',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal (sering disertai takikardia sinus).',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik yang menyebar normal mendepolarisasi miokardium atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik yang menyebar normal mendepolarisasi miokardium Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P dengan morfologi normal yang positif halus di Lead II dan bifasik normal di Lead V1.',
     },
@@ -2979,17 +2652,6 @@ export const PERICARDITIS_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[2],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-pericarditis-pr',
-          label: 'Arus Cedera Epikardium Atrium (ke Basis/Kanan-Atas)',
-          x1: 278,
-          y1: 162,
-          x2: 204,
-          y2: 102,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'Inflamasi epikardium atrium membangkitkan arus cedera mengarah ke basis jantung (depresi PR difus; elevasi PR di aVR).',
       whatHappensInHeart:
@@ -3002,7 +2664,7 @@ export const PERICARDITIS_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Depolarisasi ventrikel lewat His-Purkinje berlangsung utuh tanpa gelombang Q patologis.',
       whatHappensInHeart:
-        'Impuls listrik menuruni berkas His dan sistem Purkinje mengaktivasi seluruh miokardium ventrikel secara simetris karena inflamasi hanya terbatas pada epikardium superfisial tanpa nekrosis transmural.',
+        'Impuls listrik menuruni Bundle of His dan sistem Purkinje mengaktivasi seluruh miokardium ventrikel secara simetris karena inflamasi hanya terbatas pada epikardium superfisial tanpa nekrosis transmural.',
       whyEcgLooksLikeThis:
         'Terbentuk kompleks QRS sempit berdurasi normal (< 0,10 dtk) dan bersih tanpa gelombang Q patologis baru di Lead II.',
     },
@@ -3010,26 +2672,6 @@ export const PERICARDITIS_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      vectors: [
-        {
-          id: 'vec-pericarditis-st-inf',
-          label: 'Arus Cedera Epikardium Difus (Inferoapikal)',
-          x1: 294,
-          y1: 274,
-          x2: 326,
-          y2: 356,
-          color: '#dc2626',
-        },
-        {
-          id: 'vec-pericarditis-st-lat',
-          label: 'Arus Cedera Epikardium Difus (Lateral)',
-          x1: 312,
-          y1: 266,
-          x2: 378,
-          y2: 294,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Inflamasi epikardium ventrikel yang difus memancarkan arus cedera ke permukaan luar, membentuk elevasi ST konkaf.',
       whatHappensInHeart:
@@ -3156,33 +2798,21 @@ export const PERICARDIAL_EFFUSION_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Takikardia sinus kompensatori memicu depolarisasi atrium cepat, namun voltasenya teredam cairan.',
       whatHappensInHeart:
-        'Stimulasi simpatis memicu Nodus SA melepaskan impuls lebih cepat untuk mempertahankan curah jantung di tengah kompresi ruang atrium oleh cairan perikardial.',
+        'Stimulasi simpatis memicu Sinoatrial Node (SA Node) melepaskan impuls lebih cepat untuk mempertahankan curah jantung di tengah kompresi ruang atrium oleh cairan perikardial.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P dengan laju takikardia sinus (> 100 bpm) yang beramplitudo kecil/kerdil (+0,08 mV di Lead II).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan kecepatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan kecepatan fisiologis normal.',
       whatHappensInHeart:
-        'Konduksi impuls melintasi AV junction dan berkas His berlangsung normal tanpa hambatan struktural.',
+        'Konduksi impuls melintasi AV junction dan Bundle of His berlangsung normal tanpa hambatan struktural.',
       whyEcgLooksLikeThis:
         'Tercatat garis datar isoelektrik segmen PR dengan interval PR yang berada dalam batas normal.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      vectors: [
-        {
-          id: 'vec-effusion-low',
-          label: 'Vektor Teredam & Berayun (Low Voltage)',
-          x1: 284,
-          y1: 256,
-          x2: 314,
-          y2: 296,
-          color: '#dc2626',
-          dashed: true,
-        },
-      ],
       heartStatusCaption:
         'Massa cairan efusi meredam magnitudo vektor listrik dan membuat jantung berayun di dalam kantung perikardium.',
       whatHappensInHeart:
@@ -3330,19 +2960,15 @@ export const SINUS_ARREST_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[1],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['sa-node'],
-      vectors: [],
       heartStatusCaption:
         'SA Node gagal meletup (sinus arrest) sehingga atrium mengalami keheningan elektrik tanpa gelombang P.',
       whatHappensInHeart:
-        'Nodus SA mengalami kegagalan pembentukan impuls spontan (pacemaker failure) atau impuls terblokir keluar dari nodus (SA exit block), membuat atrium tetap hening.',
+        'Sinoatrial Node (SA Node) mengalami kegagalan pembentukan impuls spontan (pacemaker failure) atau impuls terblokir keluar dari nodus (SA exit block), membuat atrium tetap hening.',
       whyEcgLooksLikeThis:
         'Gelombang P sinus normal yang seharusnya muncul menghilang total di Lead II, menghasilkan garis datar isoelektrik panjang (jeda/pause sinus).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
-      activeParts: ['av-node'],
-      vectors: [],
       heartStatusCaption:
         'Hilangnya overdrive suppression membebaskan AV junction untuk berdepolarisasi spontan sebagai penyelamat.',
       whatHappensInHeart:
@@ -3352,57 +2978,15 @@ export const SINUS_ARREST_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: [
-        'av-node',
-        'his-bundle',
-        'rbb',
-        'lbb',
-        'purkinje',
-        'right-ventricle',
-        'left-ventricle',
-      ],
-      vectors: [
-        {
-          id: 'vec-escape-qrs',
-          label: 'Irama Lolos Junctional (His-Purkinje Normal)',
-          x1: 276,
-          y1: 230,
-          x2: 318,
-          y2: 330,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
-        'Impuls lolos dari AV junction turun melalui berkas His & Purkinje secara sinkron (QRS sempit).',
+        'Impuls lolos dari AV junction turun melalui Bundle of His & Purkinje secara sinkron (QRS sempit).',
       whatHappensInHeart:
-        'Pusat pacemaker cadangan di AV junction melepaskan impuls lolos yang meluncur normal menuruni berkas His dan kedua cabang berkas menuju seluruh ventrikel.',
+        'Pusat pacemaker cadangan di AV junction melepaskan impuls lolos yang meluncur normal menuruni Bundle of His dan kedua Bundle Branch menuju seluruh ventrikel.',
       whyEcgLooksLikeThis:
         'Di Lead II terekam kompleks QRS penyelamat (escape beat) yang muncul lambat (45 bpm) namun tetap berdurasi sempit normal (< 0,10 dtk).',
     },
     4: {
       ...NORMAL_SINUS_CONDITION.stages[4],
-      activeParts: ['right-ventricle', 'left-ventricle', 'right-atrium', 'left-atrium'],
-      vectors: [
-        {
-          id: 'vec-escape-repol',
-          label: 'Repolarisasi Ventrikel Normal',
-          x1: 298,
-          y1: 318,
-          x2: 280,
-          y2: 256,
-          color: '#059669',
-        },
-        {
-          id: 'vec-escape-retro-p',
-          label: 'P Retrograd (Kaudokranial ke Atrium)',
-          x1: 266,
-          y1: 184,
-          x2: 214,
-          y2: 118,
-          color: '#d97706',
-          dashed: true,
-        },
-      ],
       heartStatusCaption:
         'Ventrikel berepolarisasi normal; aktivasi atrium retrograd dari AV junction dapat membentuk pseudo-S di Lead II.',
       whatHappensInHeart:
@@ -3455,9 +3039,9 @@ export const FIRST_DEGREE_AV_BLOCK_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik secara teratur yang menyebar normal melintasi miokardium atrium kanan dan kiri ke arah inferior-anterior.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik secara teratur yang menyebar normal melintasi miokardium Right Atrium (RA) dan Left Atrium (LA) ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P sinus normal dengan defleksi positif halus dan durasi fisiologis (< 0,12 dtk) di Lead II.',
     },
@@ -3468,7 +3052,7 @@ export const FIRST_DEGREE_AV_BLOCK_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Impuls mengalami perlambatan konduksi konstan di AV Node (interval PR > 0,20 dtk) sebelum masuk ke Bundle of His.',
       whatHappensInHeart:
-        'Impuls listrik tertahan lebih lama di dalam Nodus AV akibat peningkatan masa refrakter atau penurunan konduksi kanal kalsium lambat, namun tetap diteruskan seluruhnya (1:1) ke berkas His.',
+        'Impuls listrik tertahan lebih lama di dalam Atrioventricular Node (AV Node) akibat peningkatan masa refrakter atau penurunan konduksi kanal kalsium lambat, namun tetap diteruskan seluruhnya (1:1) ke Bundle of His.',
       whyEcgLooksLikeThis:
         'Garis datar isoelektrik segmen PR terulur memanjang secara konstan sehingga interval PR total melebihi 0,20 detik (0,28 dtk) tanpa ada denyut yang hilang.',
     },
@@ -3477,7 +3061,7 @@ export const FIRST_DEGREE_AV_BLOCK_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Setelah melewati AV Node, impuls meluncur cepat lewat His-Purkinje (QRS sempit 1:1).',
       whatHappensInHeart:
-        'Begitu berhasil melintasi Nodus AV, sinyal listrik turun cepat melalui berkas His, RBB/LBB, dan serabut Purkinje untuk mendepolarisasi kedua ventrikel secara serempak.',
+        'Begitu berhasil melintasi Atrioventricular Node (AV Node), sinyal listrik turun cepat melalui Bundle of His, RBB/LBB, dan Purkinje Fibers untuk mendepolarisasi kedua ventrikel secara serempak.',
       whyEcgLooksLikeThis:
         'Terbentuk kompleks QRS berdurasi sempit normal (< 0,10 dtk) yang bergeser ke kanan pada ujung segmen PR memanjang, mempertahankan rasio konduksi 1:1 di Lead II.',
     },
@@ -3522,7 +3106,7 @@ export const MOBITZ_I_CONDITION: EcgCondition = {
       heartStatusCaption:
         'SA Node melepaskan impuls secara teratur (interval P-P konstan) mendepolarisasi kedua atrium.',
       whatHappensInHeart:
-        'Nodus SA bekerja normal dan stabil, mendepolarisasi miokardium atrium kanan dan kiri secara reguler dengan interval P-P yang konstan.',
+        'Sinoatrial Node (SA Node) bekerja normal dan stabil, mendepolarisasi miokardium Right Atrium (RA) dan Left Atrium (LA) secara reguler dengan interval P-P yang konstan.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P sinus positif halus di Lead II yang muncul tepat waktu pada setiap siklus.',
     },
@@ -3533,26 +3117,25 @@ export const MOBITZ_I_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Konduksi dekremental di AV Node membuat jeda segmen PR memanjang bertahap dari denyut ke denyut.',
       whatHappensInHeart:
-        'Sel-sel Nodus AV mengalami kelelahan refrakter relatif bertahap (decremental conduction); setiap impuls atrium berikutnya tiba sebelum nodus pulih penuh sehingga transmisi kian melambat.',
+        'Sel-sel Atrioventricular Node (AV Node) mengalami kelelahan refrakter relatif bertahap (decremental conduction); setiap impuls atrium berikutnya tiba sebelum nodus pulih penuh sehingga transmisi kian melambat.',
       whyEcgLooksLikeThis:
         'Segmen PR terulur makin panjang secara progresif pada denyut berturut-turut sebelum akhirnya satu gelombang P gagal menembus AV Node.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: ['av-node', 'his-bundle', 'rbb', 'lbb', 'purkinje', 'right-ventricle', 'left-ventricle'],
       heartStatusCaption:
         'Saat mencapai refrakter absolut, AV Node memblokir impuls (dropped QRS); denyut yang lolos tetap ber-QRS sempit.',
       whatHappensInHeart:
-        'Impuls yang tiba pada fase refrakter absolut Nodus AV terblokir total sebelum memasuki berkas His; sementara denyut sebelumnya yang lolos tetap menuruni His-Purkinje secara simetris.',
+        'Impuls yang tiba pada fase refrakter absolut Atrioventricular Node (AV Node) terblokir total sebelum memasuki Bundle of His; sementara denyut sebelumnya yang lolos tetap menuruni His-Purkinje secara simetris.',
       whyEcgLooksLikeThis:
         'Pada denyut terblokir tampak gelombang P tanpa diikuti QRS (dropped beat) yang mengakhiri kelompok denyut (group beating); denyut yang terhantar tetap memiliki kompleks QRS sempit (< 0,10 dtk).',
     },
     4: {
       ...NORMAL_SINUS_CONDITION.stages[4],
       heartStatusCaption:
-        'Jeda pasca-blok memulihkan Nodus AV sehingga siklus berikutnya dimulai ulang dengan PR terpendek.',
+        'Jeda pasca-blok memulihkan Atrioventricular Node (AV Node) sehingga siklus berikutnya dimulai ulang dengan PR terpendek.',
       whatHappensInHeart:
-        'Ventrikel berepolarisasi normal, dan jeda henti konduksi memberi waktu bagi Nodus AV untuk memulihkan masa refrakternya secara penuh kembali ke kondisi awal.',
+        'Ventrikel berepolarisasi normal, dan jeda henti konduksi memberi waktu bagi Atrioventricular Node (AV Node) untuk memulihkan masa refrakternya secara penuh kembali ke kondisi awal.',
       whyEcgLooksLikeThis:
         'Segmen ST datar isoelektrik dengan gelombang T positif normal di Lead II; denyut pertama setelah jeda selalu memiliki interval PR lebih pendek daripada denyut tepat sebelum blok.',
     },
@@ -3588,7 +3171,7 @@ export const MOBITZ_II_CONDITION: EcgCondition = {
       heartStatusCaption:
         'SA Node melepaskan impuls secara teratur (interval P-P konstan) mendepolarisasi kedua atrium.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik otomatis yang stabil dan menyebar normal melintasi miokardium atrium kanan dan kiri.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik otomatis yang stabil dan menyebar normal melintasi miokardium Right Atrium (RA) dan Left Atrium (LA).',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P sinus positif halus di Lead II yang muncul tepat waktu dengan jarak antar-P konstan.',
     },
@@ -3597,7 +3180,7 @@ export const MOBITZ_II_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Impuls melewati AV Node dengan jeda konstan; tidak ada pemanjangan PR bertahap sebelum blok.',
       whatHappensInHeart:
-        'Nodus AV sehat dan menghantarkan impuls dengan kecepatan tetap, namun sinyal listrik menuju jaringan infranodal (His-Purkinje) yang mengalami kerusakan struktural.',
+        'Atrioventricular Node (AV Node) sehat dan menghantarkan impuls dengan kecepatan tetap, namun sinyal listrik menuju jaringan infranodal (His-Purkinje) yang mengalami kerusakan struktural.',
       whyEcgLooksLikeThis:
         'Tercatat segmen PR isoelektrik dengan durasi interval PR yang persis sama (konstan, 0,16 dtk) di setiap denyut yang terkonduksi.',
     },
@@ -3605,34 +3188,12 @@ export const MOBITZ_II_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[3],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['his-bundle', 'lbb', 'purkinje', 'left-ventricle', 'right-ventricle'],
-      vectors: [
-        {
-          id: 'vec-mobitz2-lv',
-          label: '1. Konduksi Infranodal Tersisa (LV via LBB)',
-          x1: 284,
-          y1: 240,
-          x2: 344,
-          y2: 318,
-          color: '#ea580c',
-          dashed: true,
-        },
-        {
-          id: 'vec-mobitz2-rv',
-          label: '2. Blok Cabang Berkas / Risiko All-or-None',
-          x1: 274,
-          y1: 268,
-          x2: 204,
-          y2: 264,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Sistem infranodal bekerja all-or-none: dapat gagal mendadak (dropped QRS) dan denyut yang lolos ber-QRS lebar.',
       whatHappensInHeart:
-        'Karena kerusakan berada di distal His / cabang berkas bilateral, impuls sesekali terblokir mendadak total (all-or-none failure), sementara denyut yang berhasil lolos menyebar asinkron lewat jalur berkas yang tersisa.',
+        'Karena kerusakan berada di distal His / Bundle Branch bilateral, impuls sesekali terblokir mendadak total (all-or-none failure), sementara denyut yang berhasil lolos menyebar asinkron lewat jalur berkas yang tersisa.',
       whyEcgLooksLikeThis:
-        'Pada saat terblokir tampak gelombang P tanpa diikuti QRS (dropped beat) secara tiba-tiba; denyut yang terkonduksi umumnya memiliki QRS lebar (≥ 0,12 dtk) berpola blok cabang berkas.',
+        'Pada saat terblokir tampak gelombang P tanpa diikuti QRS (dropped beat) secara tiba-tiba; denyut yang terkonduksi umumnya memiliki QRS lebar (≥ 0,12 dtk) berpola blok Bundle Branch.',
     },
     4: {
       ...NORMAL_SINUS_CONDITION.stages[4],
@@ -3641,9 +3202,9 @@ export const MOBITZ_II_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Setelah jeda, konduksi kembali dengan interval PR yang persis sama tanpa pemendekan siklus.',
       whatHappensInHeart:
-        'Ventrikel berepolarisasi sesuai jalur aktivasi cabang berkasnya, lalu impuls sinus berikutnya melintas kembali lewat jalur infranodal yang sama persis seperti sebelum jeda.',
+        'Ventrikel berepolarisasi sesuai jalur aktivasi Bundle Branch terkait, lalu impuls sinus berikutnya melintas kembali lewat jalur infranodal yang sama persis seperti sebelum jeda.',
       whyEcgLooksLikeThis:
-        'Gelombang T menunjukkan diskordansi ringan sesuai blok cabang berkas penyerta, dan denyut pertama setelah jeda memiliki interval PR identik dengan denyut sebelum jeda (pembeda kunci dari Mobitz I).',
+        'Gelombang T menunjukkan diskordansi ringan sesuai blok Bundle Branch penyerta, dan denyut pertama setelah jeda memiliki interval PR identik dengan denyut sebelum jeda (pembeda kunci dari Mobitz I).',
     },
   },
   leads: buildDerivedLeads(
@@ -3658,7 +3219,7 @@ export const MOBITZ_II_CONDITION: EcgCondition = {
         stageNotes: {
           1: 'Gelombang P sinus muncul teratur tepat waktu (interval P-P konstan).',
           2: 'Interval PR konstan (0,16 dtk) sebelum maupun sesudah jeda, tanpa pemanjangan bertahap.',
-          3: 'Konduksi infranodal berisiko dropped QRS mendadak (all-or-none); denyut yang terkonduksi melebar (0,14 dtk) dengan gelombang S terminal tumpul akibat blok cabang berkas penyerta.',
+          3: 'Konduksi infranodal berisiko dropped QRS mendadak (all-or-none); denyut yang terkonduksi melebar (0,14 dtk) dengan gelombang S terminal tumpul akibat blok Bundle Branch penyerta.',
           4: 'Pasca-jeda, interval PR tetap konstan identik dengan siklus sebelumnya.',
         },
       },
@@ -3675,7 +3236,7 @@ export const MOBITZ_II_CONDITION: EcgCondition = {
           tAmpMv: -0.24,
         },
         stageNotes: {
-          3: 'Pola blok cabang berkas (rSR\' lebar) yang sering menyertai lesi infranodal Mobitz II.',
+          3: 'Pola blok Bundle Branch (rSR\' lebar) yang sering menyertai lesi infranodal Mobitz II.',
         },
       },
       V5: { params: { sAmpMv: -0.32, sDurationMs: 56 } },
@@ -3700,7 +3261,7 @@ export const THIRD_DEGREE_AV_BLOCK_CONDITION: EcgCondition = {
       heartStatusCaption:
         'SA Node berdenyut mandiri teratur mendepolarisasi atrium tanpa kendali atas ventrikel.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls otomatis secara stabil dan teratur, mendepolarisasi atrium kanan dan kiri secara normal meskipun sinyalnya tidak dapat menembus ke ventrikel.',
+        'Sinoatrial Node (SA Node) melepaskan impuls otomatis secara stabil dan teratur, mendepolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal meskipun sinyalnya tidak dapat menembus ke ventrikel.',
       whyEcgLooksLikeThis:
         'Terbentuk deretan gelombang P sinus yang teratur (interval P-P konstan) di Lead II, melangkah independen dan sesekali dapat bertumpuk di atas segmen ST atau gelombang T.',
     },
@@ -3717,22 +3278,10 @@ export const THIRD_DEGREE_AV_BLOCK_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: ['his-bundle', 'rbb', 'lbb', 'purkinje', 'right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-av3-escape',
-          label: 'Irama Lolos Mandiri (40–60 bpm, Terpisah dari P)',
-          x1: 276,
-          y1: 230,
-          x2: 318,
-          y2: 330,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Pacemaker cadangan di bawah blok mengambil alih ventrikel secara lambat dan teratur (R-R konstan).',
       whatHappensInHeart:
-        'Pusat pacemaker lolos di bawah lokasi blok (AV junction atau serabut Purkinje ventrikel) melepaskan impuls otomatis penyelamat secara mandiri dengan laju intrinsik yang lambat.',
+        'Pusat pacemaker lolos di bawah lokasi blok (AV junction atau Purkinje Fibers ventrikel) melepaskan impuls otomatis penyelamat secara mandiri dengan laju intrinsik yang lambat.',
       whyEcgLooksLikeThis:
         'Di Lead II terekam kompleks QRS bradikardia teratur (42 bpm; sempit pada junctional escape atau lebar bizar bila berasal dari fokus idioventrikular < 40 bpm) terpisah total dari gelombang P.',
     },
@@ -3775,21 +3324,10 @@ export const PAC_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[1],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-pac-ectopic',
-          label: 'Vektor P Ektopik Prematur (P\' Berubah Arah)',
-          x1: 320,
-          y1: 158,
-          x2: 236,
-          y2: 112,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'Fokus ektopik atrium meletup prematur sebelum jadwal SA Node, menghasilkan gelombang P\' abnormal yang lebih dini.',
       whatHappensInHeart:
-        'Sebuah fokus ektopik di dinding atrium berdepolarisasi spontan lebih awal mendahului Nodus SA, menyebarkan impuls melintasi kedua atrium sekaligus me-reset siklus Nodus SA.',
+        'Sebuah fokus ektopik di dinding atrium berdepolarisasi spontan lebih awal mendahului Sinoatrial Node (SA Node), menyebarkan impuls melintasi kedua atrium sekaligus me-reset siklus Sinoatrial Node (SA Node).',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P prematur (P\') yang datang lebih dini dengan morfologi berbeda dari P sinus normal (dapat terbalik/negatif −0,16 mV di Lead II bila berasal dari atrium inferior, atau menimpa T sebelumnya).',
     },
@@ -3798,25 +3336,25 @@ export const PAC_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Impuls ektopik memasuki AV Node; PR dapat normal, memendek, atau memanjang bila AV Node masih refrakter relatif.',
       whatHappensInHeart:
-        'Impuls prematur menembus AV junction; apabila Nodus AV belum pulih sempurna (masa refrakter relatif), konduksi melambat secara dekremental (atau terblokir total pada blocked PAC).',
+        'Impuls prematur menembus AV junction; apabila Atrioventricular Node (AV Node) belum pulih sempurna (masa refrakter relatif), konduksi melambat secara dekremental (atau terblokir total pada blocked PAC).',
       whyEcgLooksLikeThis:
-        'Tercatat segmen PR dengan durasi interval PR yang dapat sedikit bergeser (0,14–0,22 dtk) mengikuti waktu kedatangan impuls ektopik di Nodus AV.',
+        'Tercatat segmen PR dengan durasi interval PR yang dapat sedikit bergeser (0,14–0,22 dtk) mengikuti waktu kedatangan impuls ektopik di Atrioventricular Node (AV Node).',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
       heartStatusCaption:
         'Impuls yang lolos melintasi AV Node turun simetris lewat His-Purkinje menghasilkan QRS sempit.',
       whatHappensInHeart:
-        'Begitu melewati persimpangan AV, sinyal listrik meluncur cepat melalui berkas His dan sistem Purkinje mengaktivasi kedua ventrikel secara sinkron.',
+        'Begitu melewati persimpangan AV, sinyal listrik meluncur cepat melalui Bundle of His dan sistem Purkinje mengaktivasi kedua ventrikel secara sinkron.',
       whyEcgLooksLikeThis:
-        'Di Lead II terekam kompleks QRS berdurasi sempit normal (< 0,10 dtk) dengan kontur identik seperti denyut sinus dasar (kecuali bila terjadi aberasi cabang berkas).',
+        'Di Lead II terekam kompleks QRS berdurasi sempit normal (< 0,10 dtk) dengan kontur identik seperti denyut sinus dasar (kecuali bila terjadi aberasi Bundle Branch).',
     },
     4: {
       ...NORMAL_SINUS_CONDITION.stages[4],
       heartStatusCaption:
-        'Ventrikel berepolarisasi normal lalu diikuti jeda non-kompensatori (< 2 × P-P) akibat reset Nodus SA.',
+        'Ventrikel berepolarisasi normal lalu diikuti jeda non-kompensatori (< 2 × P-P) akibat reset Sinoatrial Node (SA Node).',
       whatHappensInHeart:
-        'Miokardium ventrikel menjalani repolarisasi fisiologis normal, sementara Nodus SA yang telah di-reset memulai persiapan letupan baru dari titik awal.',
+        'Miokardium ventrikel menjalani repolarisasi fisiologis normal, sementara Sinoatrial Node (SA Node) yang telah di-reset memulai persiapan letupan baru dari titik awal.',
       whyEcgLooksLikeThis:
         'Segmen ST datar isoelektrik dengan gelombang T normal, diikuti jeda inkomplit (non-kompensatori) sebelum irama sinus reguler kembali berjalan.',
     },
@@ -3859,23 +3397,19 @@ export const PVC_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['sa-node'],
-      vectors: [],
       heartStatusCaption:
         'PVC tidak didahului gelombang P ektopik; SA Node tetap berdenyut sesuai jadwal (P sinus sering tertanam di QRS).',
       whatHappensInHeart:
-        'Fokus ektopik di miokardium ventrikel meletup prematur sebelum impuls atrium tiba, sementara Nodus SA tetap melepaskan impuls sinusnya secara mandiri.',
+        'Fokus ektopik di miokardium ventrikel meletup prematur sebelum impuls atrium tiba, sementara Sinoatrial Node (SA Node) tetap melepaskan impuls sinusnya secara mandiri.',
       whyEcgLooksLikeThis:
         'Tidak tampak gelombang P mendahului kompleks PVC di Lead II karena P sinus yang berdetak sesuai jadwal sering tertanam (buried) di dalam QRS/T prematur.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
-      activeParts: ['av-node'],
-      vectors: [],
       heartStatusCaption:
         'Tidak ada konduksi anterograd melewati AV Node sebelum PVC; segmen PR tidak terbentuk.',
       whatHappensInHeart:
-        'Impuls ektopik berasal langsung dari ventrikel tanpa melewati Nodus AV secara anterograd; refrakteritas Nodus AV umumnya juga menahan penjalaran balik agar tidak me-reset Nodus SA.',
+        'Impuls ektopik berasal langsung dari ventrikel tanpa melewati Atrioventricular Node (AV Node) secara anterograd; refrakteritas Atrioventricular Node (AV Node) umumnya juga menahan penjalaran balik agar tidak me-reset Sinoatrial Node (SA Node).',
       whyEcgLooksLikeThis:
         'Garis segmen PR sebelum kompleks PVC menghilang sehingga tidak ada interval PR yang dapat diukur.',
     },
@@ -3883,18 +3417,6 @@ export const PVC_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[3],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-pvc-ectopic',
-          label: 'Sebaran Ektopik Ventrikel Asinkron (Miosit-ke-Miosit)',
-          x1: 212,
-          y1: 284,
-          x2: 356,
-          y2: 266,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Impuls ektopik menyebar lambat miosit-ke-miosit di luar His-Purkinje menghasilkan QRS lebar bizar (≥ 0,12 dtk).',
       whatHappensInHeart:
@@ -3906,21 +3428,10 @@ export const PVC_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-pvc-discordant',
-          label: 'Repolarisasi Sekunder Diskordan (Berlawanan QRS)',
-          x1: 344,
-          y1: 274,
-          x2: 236,
-          y2: 294,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'ST-T berlawanan arah dengan QRS (diskordan) dan diikuti jeda kompensatori penuh (2 × P-P).',
       whatHappensInHeart:
-        'Depolarisasi asinkron membalik urutan pemulihan listrik miokard ventrikel, sementara Nodus SA yang tidak terganggu melanjutkan ritmenya pada siklus sinus berikutnya.',
+        'Depolarisasi asinkron membalik urutan pemulihan listrik miokard ventrikel, sementara Sinoatrial Node (SA Node) yang tidak terganggu melanjutkan ritmenya pada siklus sinus berikutnya.',
       whyEcgLooksLikeThis:
         'Segmen ST mengalami depresi (−0,18 mV) dan gelombang T terbalik (−0,44 mV) berlawanan arah dengan QRS positif, disusul jeda kompensatori penuh pada strip kontinu.',
     },
@@ -4075,8 +3586,6 @@ export const PSVT_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[1],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      activeParts: ['av-node'],
-      vectors: [],
       heartStatusCaption:
         'Gelombang P sinus menghilang selama takikardia karena PAC pemicu telah memulai sirkuit re-entri di AV Node.',
       whatHappensInHeart:
@@ -4088,8 +3597,6 @@ export const PSVT_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[2],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['av-node'],
-      vectors: [],
       heartStatusCaption:
         'Mikrosirkuit re-entri berputar cepat (slow-fast) di dalam AV junction tanpa jeda istirahat segmen PR.',
       whatHappensInHeart:
@@ -4099,42 +3606,10 @@ export const PSVT_CONDITION: EcgCondition = {
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
-      activeParts: [
-        'av-node',
-        'his-bundle',
-        'rbb',
-        'lbb',
-        'purkinje',
-        'right-ventricle',
-        'left-ventricle',
-        'right-atrium',
-        'left-atrium',
-      ],
-      vectors: [
-        {
-          id: 'vec-psvt-vent',
-          label: '1. Ventrikel via His-Purkinje (QRS Sempit)',
-          x1: 276,
-          y1: 230,
-          x2: 318,
-          y2: 326,
-          color: '#dc2626',
-        },
-        {
-          id: 'vec-psvt-retro',
-          label: '2. Atrium Retrograd (Pseudo-r\' di V1)',
-          x1: 266,
-          y1: 184,
-          x2: 214,
-          y2: 116,
-          color: '#d97706',
-          dashed: true,
-        },
-      ],
       heartStatusCaption:
         'Impuls keluar serempak ke bawah (His-Purkinje -> QRS sempit) dan ke atas secara retrograd (pseudo-r\' di V1).',
       whatHappensInHeart:
-        'Setiap putaran sirkuit AVNRT mengirim impuls ke bawah menuruni berkas His ke ventrikel dan ke atas secara retrograd mengaktivasi kedua atrium hampir bersamaan.',
+        'Setiap putaran sirkuit AVNRT mengirim impuls ke bawah menuruni Bundle of His ke ventrikel dan ke atas secara retrograd mengaktivasi kedua atrium hampir bersamaan.',
       whyEcgLooksLikeThis:
         'Di Lead V1 terbentuk kompleks QRS sempit (< 0,10 dtk) reguler cepat yang di ujung akhirnya muncul defleksi positif runcing (gelombang pseudo-r\'); di lead inferior tampak pseudo-S.',
     },
@@ -4214,20 +3689,8 @@ export const ATRIAL_FLUTTER_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['right-atrium', 'left-atrium'],
-      vectors: [
-        {
-          id: 'vec-afl-cti',
-          label: 'Makro-Reentri CTI Counterclockwise (Superior-Kiri)',
-          x1: 256,
-          y1: 184,
-          x2: 196,
-          y2: 108,
-          color: '#2563eb',
-        },
-      ],
       heartStatusCaption:
-        'Sirkuit makro-reentri di atrium kanan (CTI) berputar kontinu ~300 bpm menghasilkan gelombang F gigi gergaji.',
+        'Sirkuit makro-reentri di Right Atrium (RA) (CTI) berputar kontinu ~300 bpm menghasilkan gelombang F gigi gergaji.',
       whatHappensInHeart:
         'Gelombang listrik berputar tanpa henti mengitari anulus trikuspid dan isthmus kavotrikuspid (counterclockwise ~300 putaran/menit), dengan resultan vektor netto mengarah ke superior-kiri.',
       whyEcgLooksLikeThis:
@@ -4238,9 +3701,9 @@ export const ATRIAL_FLUTTER_CONDITION: EcgCondition = {
       accentColor: '#d97706',
       softBg: '#fffbeb',
       heartStatusCaption:
-        'Nodus AV bertindak sebagai filter biologis (blok 2:1) yang hanya meloloskan setengah impuls ke ventrikel.',
+        'Atrioventricular Node (AV Node) bertindak sebagai filter biologis (blok 2:1) yang hanya meloloskan setengah impuls ke ventrikel.',
       whatHappensInHeart:
-        'Bombardir impuls atrium ~300 bpm membentur masa refrakter fisiologis Nodus AV, sehingga sebagian besar gelombang flutter tertahan dan hanya rasio 2:1 (atau lebih tinggi) yang lolos ke berkas His.',
+        'Bombardir impuls atrium ~300 bpm membentur masa refrakter fisiologis Atrioventricular Node (AV Node), sehingga sebagian besar gelombang flutter tertahan dan hanya rasio 2:1 (atau lebih tinggi) yang lolos ke Bundle of His.',
       whyEcgLooksLikeThis:
         'Segmen PR isoelektrik normal menghilang karena undulasi gelombang F terus berlangsung, dengan konduksi teratur 2:1 menghasilkan laju ventrikel ~150 bpm.',
     },
@@ -4249,7 +3712,7 @@ export const ATRIAL_FLUTTER_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Impuls yang lolos menembus AV Node mengaktivasi kedua ventrikel lewat His-Purkinje (QRS sempit teratur).',
       whatHappensInHeart:
-        'Setiap impuls atrium yang berhasil melewati saringan Nodus AV meluncur cepat menuruni berkas His dan cabang Purkinje secara sinkron.',
+        'Setiap impuls atrium yang berhasil melewati saringan Atrioventricular Node (AV Node) meluncur cepat menuruni Bundle of His dan cabang Purkinje secara sinkron.',
       whyEcgLooksLikeThis:
         'Terbentuk kompleks QRS berdurasi sempit normal (< 0,10 dtk) yang teratur pada ~150 bpm di atas gelombang flutter.',
     },
@@ -4322,33 +3785,10 @@ export const ATRIAL_FIBRILLATION_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['left-atrium', 'right-atrium'],
-      vectors: [
-        {
-          id: 'vec-af-pv',
-          label: 'Mikro-Reentri Multipel Acak (Muara Vena Pulmonalis)',
-          x1: 356,
-          y1: 132,
-          x2: 294,
-          y2: 148,
-          color: '#2563eb',
-          dashed: true,
-        },
-        {
-          id: 'vec-af-ra',
-          label: 'Gelombang f Tak Terorganisir',
-          x1: 244,
-          y1: 142,
-          x2: 212,
-          y2: 164,
-          color: '#d97706',
-          dashed: true,
-        },
-      ],
       heartStatusCaption:
         'Gelombang mikro-reentri multipel berputar acak di kedua atrium (350–600 bpm); tidak ada gelombang P terorganisir.',
       whatHappensInHeart:
-        'Letupan ektopik cepat dari muara vena pulmonalis atrium kiri memicu gelombang mikro-reentri multipel yang menyebar acak di seluruh dinding atrium tanpa vektor tunggal terkoordinasi.',
+        'Letupan ektopik cepat dari muara vena pulmonalis Left Atrium (LA) memicu gelombang mikro-reentri multipel yang menyebar acak di seluruh dinding atrium tanpa vektor tunggal terkoordinasi.',
       whyEcgLooksLikeThis:
         'Gelombang P sinus normal lenyap total di Lead V1, digantikan oleh osilasi halus gelombang fibrilasi (gelombang f) dengan amplitudo dan bentuk yang berubah acak.',
     },
@@ -4359,16 +3799,16 @@ export const ATRIAL_FIBRILLATION_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Konduksi tersembunyi di AV Node menyaring ratusan impuls atrium secara acak; interval PR menghilang.',
       whatHappensInHeart:
-        'Ratusan impuls atrium membombardir Nodus AV tiap menit; konduksi dekremental dan concealed conduction di Nodus AV menahan sebagian besar impuls secara tidak teratur.',
+        'Ratusan impuls atrium membombardir Atrioventricular Node (AV Node) tiap menit; konduksi dekremental dan concealed conduction di Atrioventricular Node (AV Node) menahan sebagian besar impuls secara tidak teratur.',
       whyEcgLooksLikeThis:
-        'Garis datar isoelektrik segmen PR menghilang dan tidak terdapat interval PR terukur karena impuls menembus Nodus AV secara acak.',
+        'Garis datar isoelektrik segmen PR menghilang dan tidak terdapat interval PR terukur karena impuls menembus Atrioventricular Node (AV Node) secara acak.',
     },
     3: {
       ...NORMAL_SINUS_CONDITION.stages[3],
       heartStatusCaption:
         'Impuls yang lolos acak dari AV Node turun lewat His-Purkinje menghasilkan QRS sempit irregularly irregular.',
       whatHappensInHeart:
-        'Impuls atrium yang berhasil lolos secara acak melewati saringan Nodus AV meluncur cepat menuruni berkas His dan sistem Purkinje untuk mengaktivasi kedua ventrikel secara simetris.',
+        'Impuls atrium yang berhasil lolos secara acak melewati saringan Atrioventricular Node (AV Node) meluncur cepat menuruni Bundle of His dan sistem Purkinje untuk mengaktivasi kedua ventrikel secara simetris.',
       whyEcgLooksLikeThis:
         'Di Lead V1 terekam kompleks QRS berdurasi sempit normal (< 0,10 dtk) pada laju cepat (RVR ~124 bpm) dengan jarak R-R yang pada strip kontinu sepenuhnya tidak teratur (irregularly irregular).',
     },
@@ -4424,23 +3864,19 @@ export const VT_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['sa-node'],
-      vectors: [],
       heartStatusCaption:
         'SA Node berdenyut lambat mandiri (disosiasi AV) tanpa mengendalikan irama cepat ventrikel.',
       whatHappensInHeart:
-        'Nodus SA tetap melepaskan impuls sinus secara teratur dengan lajunya sendiri (60–100 bpm), namun tidak terkoordinasi dengan aktivitas cepat fokus ektopik ventrikel.',
+        'Sinoatrial Node (SA Node) tetap melepaskan impuls sinus secara teratur dengan lajunya sendiri (60–100 bpm), namun tidak terkoordinasi dengan aktivitas cepat fokus ektopik ventrikel.',
       whyEcgLooksLikeThis:
         'Gelombang P sinus berjalan mandiri di latar belakang (sering terkubur di dalam kompleks QRS lebar VT di Lead V1).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
-      activeParts: ['av-node'],
-      vectors: [],
       heartStatusCaption:
         'AV junction mengalami refrakter akibat bombardir impuls ventrikel; tidak ada segmen PR terukur.',
       whatHappensInHeart:
-        'Impuls ventrikel berkecepatan tinggi membuat Nodus AV berada dalam masa refrakter sehingga menghambat sebagian besar impuls atrium (kecuali sesekali capture/fusion beat).',
+        'Impuls ventrikel berkecepatan tinggi membuat Atrioventricular Node (AV Node) berada dalam masa refrakter sehingga menghambat sebagian besar impuls atrium (kecuali sesekali capture/fusion beat).',
       whyEcgLooksLikeThis:
         'Segmen PR isoelektrik menghilang sepenuhnya tanpa hubungan konduksi tetap antara gelombang P dan QRS.',
     },
@@ -4448,22 +3884,10 @@ export const VT_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[3],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['left-ventricle', 'right-ventricle'],
-      vectors: [
-        {
-          id: 'vec-vt-reentry',
-          label: 'Re-entri Ventrikel Kiri ke Anterior-Kanan (Pola RBBB di V1)',
-          x1: 344,
-          y1: 298,
-          x2: 204,
-          y2: 254,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Sirkuit re-entri ventrikel meletup cepat (140–200 bpm) menyebar lambat antarsel -> QRS lebar seragam (≥ 0,14 dtk).',
       whatHappensInHeart:
-        'Sirkuit makro-reentri di sekitar jaringan parut ventrikel kiri melepaskan impuls cepat secara otonom yang merambat miosit-ke-miosit menembus septum ke arah anterior-kanan.',
+        'Sirkuit makro-reentri di sekitar jaringan parut Left Ventricle (LV) melepaskan impuls cepat secara otonom yang merambat miosit-ke-miosit menembus septum ke arah anterior-kanan.',
       whyEcgLooksLikeThis:
         'Di Lead V1 terekam rentetan QRS lebar (0,15 dtk) bermorfologi R monofasik lebar/bertakik dengan konkordansi positif di V1–V6 dan R awal dominan di aVR.',
     },
@@ -4471,17 +3895,6 @@ export const VT_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-vt-discordant',
-          label: 'Repolarisasi Sekunder Diskordan (Berlawanan QRS)',
-          x1: 224,
-          y1: 266,
-          x2: 336,
-          y2: 296,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'ST-T berdeviasi berlawanan dengan QRS (diskordan); laju cepat membawa risiko degenerasi ke fibrilasi ventrikel.',
       whatHappensInHeart:
@@ -4536,6 +3949,29 @@ export const VT_CONDITION: EcgCondition = {
         },
         stageNotes: {
           3: 'Gelombang R awal dominan tinggi di Lead aVR (kriteria Vereckei positif untuk VT).',
+        },
+      },
+      aVL: {
+        params: {
+          pAmpMv: 0,
+          rAmpMv: 0.36,
+          sAmpMv: -0.58,
+          sDurationMs: 92,
+          stDeviationMv: 0.04,
+          tAmpMv: 0.1,
+        },
+      },
+      aVF: {
+        params: {
+          pAmpMv: 0,
+          rAmpMv: 0.3,
+          sAmpMv: -1.2,
+          sDurationMs: 104,
+          stDeviationMv: 0.14,
+          tAmpMv: 0.26,
+        },
+        stageNotes: {
+          3: 'Defleksi dominan negatif di Lead aVF selaras dengan II dan III pada aksis superior ekstrem (northwest axis) VT.',
         },
       },
       V1: {
@@ -4629,8 +4065,6 @@ export const VF_CONDITION: EcgCondition = {
   stages: {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
-      activeParts: ['sa-node'],
-      vectors: [],
       heartStatusCaption:
         'Gelombang P terorganisir lenyap total; aktivitas listrik atrium tenggelam dalam kekacauan ventrikel.',
       whatHappensInHeart:
@@ -4640,8 +4074,6 @@ export const VF_CONDITION: EcgCondition = {
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
-      activeParts: ['av-node'],
-      vectors: [],
       heartStatusCaption:
         'Konduksi nodal terkoordinasi dan garis dasar segmen PR menghilang total.',
       whatHappensInHeart:
@@ -4653,29 +4085,6 @@ export const VF_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[3],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-vf-wavelet1',
-          label: 'Mikro-Reentri Acak Ventrikel (Kaos Elektrik)',
-          x1: 214,
-          y1: 282,
-          x2: 312,
-          y2: 248,
-          color: '#dc2626',
-          dashed: true,
-        },
-        {
-          id: 'vec-vf-wavelet2',
-          label: 'Tabrakan Wavelet Multipel',
-          x1: 348,
-          y1: 306,
-          x2: 248,
-          y2: 330,
-          color: '#d97706',
-          dashed: true,
-        },
-      ],
       heartStatusCaption:
         'Kaos mikro-reentri multipel membuat ventrikel hanya bergetar (curah jantung = 0); QRS sejati lenyap.',
       whatHappensInHeart:
@@ -4768,9 +4177,9 @@ export const HYPERKALEMIA_CONDITION: EcgCondition = {
       accentColor: '#d97706',
       softBg: '#fffbeb',
       heartStatusCaption:
-        'Konduksi di AV Node dan berkas His melambat sehingga interval PR memanjang (> 0,20 dtk).',
+        'Konduksi di AV Node dan Bundle of His melambat sehingga interval PR memanjang (> 0,20 dtk).',
       whatHappensInHeart:
-        'Hambatan konduksi listrik meluas ke AV junction dan berkas His akibat penurunan kecepatan depolarisasi fase 0.',
+        'Hambatan konduksi listrik meluas ke AV junction dan Bundle of His akibat penurunan kecepatan depolarisasi fase 0.',
       whyEcgLooksLikeThis:
         'Segmen PR terulur memanjang (PR 0,23 dtk) sebelum gelombang P akhirnya menghilang pada hiperkalemia berat (ritme sinoventrikular).',
     },
@@ -4789,17 +4198,6 @@ export const HYPERKALEMIA_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      vectors: [
-        {
-          id: 'vec-hyperk-t',
-          label: 'Percepatan Fase 3 (Gel. T Tenting Tinggi-Simetris)',
-          x1: 292,
-          y1: 318,
-          x2: 338,
-          y2: 266,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Percepatan efluks K⁺ fase 3 memicu gelombang T tenting yang tinggi, simetris, dan runcing berdasar sempit.',
       whatHappensInHeart:
@@ -4874,18 +4272,18 @@ export const HYPOKALEMIA_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls otomatis yang mendepolarisasi kedua atrium secara fisiologis ke arah inferior-anterior tanpa hambatan berarti.',
+        'Sinoatrial Node (SA Node) melepaskan impuls otomatis yang mendepolarisasi kedua atrium secara fisiologis ke arah inferior-anterior tanpa hambatan berarti.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P dengan kontur normal di Lead II dan Lead V3 (terkadang sedikit lebih runcing) disertai interval PR normal.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan kecepatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan kecepatan fisiologis normal.',
       whatHappensInHeart:
-        'Impuls listrik dihantarkan melintasi AV junction dan berkas His secara normal sebelum memasuki cabang berkas.',
+        'Impuls listrik dihantarkan melintasi AV junction dan Bundle of His secara normal sebelum memasuki Bundle Branch.',
       whyEcgLooksLikeThis:
         'Tercatat garis datar isoelektrik pada segmen PR tanpa deviasi bermakna di Lead V3.',
     },
@@ -4902,21 +4300,10 @@ export const HYPOKALEMIA_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-hypok-tu',
-          label: 'Repolarisasi Fase 3 Terulur (Pola Dip-and-Rise & Gel. U)',
-          x1: 292,
-          y1: 318,
-          x2: 338,
-          y2: 266,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'Penurunan arus keluar K⁺ fase 3 memperpanjang repolarisasi: depresi ST ringan, T mendatar, dan gelombang U menonjol.',
       whatHappensInHeart:
-        'Rendahnya kalium ekstraseluler menurunkan arus kalium keluar pada fase 3, menunda pemulihan potensial aksi miosit ventrikel dan serabut Purkinje secara tidak homogen (berisiko EAD / Torsades de Pointes).',
+        'Rendahnya kalium ekstraseluler menurunkan arus kalium keluar pada fase 3, menunda pemulihan potensial aksi miosit ventrikel dan Purkinje Fibers secara tidak homogen (berisiko EAD / Torsades de Pointes).',
       whyEcgLooksLikeThis:
         'Di Lead V3 terbentuk pola khas "dip-and-rise": depresi segmen ST ringan (−0,09 mV), gelombang T mendatar (+0,05 mV), lalu disusul gelombang U tinggi (+0,28 mV) yang melampaui tinggi T (fusi T-U / interval QU memanjang).',
     },
@@ -4985,18 +4372,18 @@ export const LONG_QT_SYNDROME_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls sinus secara ritmis mendepolarisasi kedua atrium ke arah inferior-anterior secara fisiologis.',
+        'Sinoatrial Node (SA Node) melepaskan impuls sinus secara ritmis mendepolarisasi kedua atrium ke arah inferior-anterior secara fisiologis.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal di Lead II dengan interval PR fisiologis (0,12–0,20 dtk).',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His dengan kecepatan fisiologis normal.',
+        'Impuls melewati AV Node dan Bundle of His dengan kecepatan fisiologis normal.',
       whatHappensInHeart:
-        'Impuls listrik melintasi persimpangan AV dan berkas His secara normal tanpa hambatan konduksi intrinsik.',
+        'Impuls listrik melintasi persimpangan AV dan Bundle of His secara normal tanpa hambatan konduksi intrinsik.',
       whyEcgLooksLikeThis:
         'Tercatat garis datar isoelektrik pada segmen PR yang menjadi garis dasar acuan pengukuran interval QT.',
     },
@@ -5013,17 +4400,6 @@ export const LONG_QT_SYNDROME_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-lqts-repol',
-          label: 'Fase 2–3 Terulur (QTc > 500 ms, Risiko EAD/TdP)',
-          x1: 298,
-          y1: 320,
-          x2: 278,
-          y2: 254,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'Pemanjangan fase plateau (fase 2) atau repolarisasi (fase 3) mengulur interval QT (> 500 ms), rentan memicu Torsades de Pointes.',
       whatHappensInHeart:
@@ -5074,18 +4450,18 @@ export const BRUGADA_SYNDROME_CONDITION: EcgCondition = {
     1: {
       ...NORMAL_SINUS_CONDITION.stages[1],
       heartStatusCaption:
-        'SA Node memicu depolarisasi atrium kanan dan kiri secara normal.',
+        'SA Node memicu depolarisasi Right Atrium (RA) dan Left Atrium (LA) secara normal.',
       whatHappensInHeart:
-        'Nodus SA melepaskan impuls listrik yang menyebar normal mendepolarisasi atrium kanan dan kiri tanpa gangguan konduksi berarti.',
+        'Sinoatrial Node (SA Node) melepaskan impuls listrik yang menyebar normal mendepolarisasi Right Atrium (RA) dan Left Atrium (LA) tanpa gangguan konduksi berarti.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P normal dengan defleksi bifasik halus di Lead V1 dan positif halus di Lead II.',
     },
     2: {
       ...NORMAL_SINUS_CONDITION.stages[2],
       heartStatusCaption:
-        'Impuls melewati AV Node dan berkas His secara normal; segmen PR menjadi baseline titik J.',
+        'Impuls melewati AV Node dan Bundle of His secara normal; segmen PR menjadi baseline titik J.',
       whatHappensInHeart:
-        'Impuls listrik dihantarkan melintasi AV junction dan berkas His menuju percabangan ventrikel dengan kecepatan fisiologis normal.',
+        'Impuls listrik dihantarkan melintasi AV junction dan Bundle of His menuju percabangan ventrikel dengan kecepatan fisiologis normal.',
       whyEcgLooksLikeThis:
         'Tercatat garis datar isoelektrik pada segmen PR yang menjadi garis acuan untuk mengukur elevasi titik J di prekordial kanan.',
     },
@@ -5094,7 +4470,7 @@ export const BRUGADA_SYNDROME_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Perlambatan lokal di epikardium RVOT membentuk pola pseudo-RBBB dengan lepas landas titik J tinggi (≥ 2 mm).',
       whatHappensInHeart:
-        'Disfungsi kanal natrium (loss of function INa / mutasi SCN5A) memicu sedikit perlambatan konduksi lokal di epikardium traktus aliran keluar ventrikel kanan (RVOT).',
+        'Disfungsi kanal natrium (loss of function INa / mutasi SCN5A) memicu sedikit perlambatan konduksi lokal di epikardium traktus aliran keluar Right Ventricle (RV) (RVOT).',
       whyEcgLooksLikeThis:
         'Di Lead V1 tampak pola menyerupai RBBB (pseudo-RBBB) tanpa gelombang S lebar di Lead I/V6, dengan ujung akhir QRS langsung lepas landas tinggi membentuk elevasi titik J (+0,28 mV).',
     },
@@ -5102,17 +4478,6 @@ export const BRUGADA_SYNDROME_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      vectors: [
-        {
-          id: 'vec-brugada-rvot',
-          label: 'Gradien Transmural RVOT ke Anterior-Kanan (V1–V2)',
-          x1: 244,
-          y1: 236,
-          x2: 186,
-          y2: 204,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Gradien transmural epikardium RVOT membentuk elevasi ST coved (Tipe 1) yang melandai ke inversi gelombang T.',
       whatHappensInHeart:
@@ -5186,7 +4551,7 @@ export const DIGOXIN_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Stimulasi vagal parasimpatis memperlambat letupan SA Node dengan gelombang P normal.',
       whatHappensInHeart:
-        'Peningkatan tonus vagal pada Nodus SA memperlambat laju sinus istirahat, sementara depolarisasi atrium tetap menyebar normal ke arah inferior-anterior.',
+        'Peningkatan tonus vagal pada Sinoatrial Node (SA Node) memperlambat laju sinus istirahat, sementara depolarisasi atrium tetap menyebar normal ke arah inferior-anterior.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P sinus normal di Lead II dan V5 dengan frekuensi denyut yang cenderung melambat (58 bpm).',
     },
@@ -5197,7 +4562,7 @@ export const DIGOXIN_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Penekanan vagal pada AV Node memperlambat konduksi nodal sehingga interval PR memanjang (> 0,20 dtk).',
       whatHappensInHeart:
-        'Efek parasimpatomimetik digitalis mendepresi kecepatan konduksi dan memperpanjang masa refrakter di Nodus AV.',
+        'Efek parasimpatomimetik digitalis mendepresi kecepatan konduksi dan memperpanjang masa refrakter di Atrioventricular Node (AV Node).',
       whyEcgLooksLikeThis:
         'Tercatat pemanjangan interval PR (0,22 dtk / blok AV derajat 1) pada Lead V5 sebelum kompleks QRS terbentuk.',
     },
@@ -5206,7 +4571,7 @@ export const DIGOXIN_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Aktivasi ventrikel lewat His-Purkinje tetap berlangsung cepat dan sinkron (QRS sempit).',
       whatHappensInHeart:
-        'Impuls listrik meluncur normal menuruni berkas His dan cabang Purkinje untuk mendepolarisasi kedua ventrikel secara simetris.',
+        'Impuls listrik meluncur normal menuruni Bundle of His dan cabang Purkinje untuk mendepolarisasi kedua ventrikel secara simetris.',
       whyEcgLooksLikeThis:
         'Di Lead V5 terekam kompleks QRS berdurasi sempit normal (< 0,10 dtk) dengan gelombang R tinggi yang bersih.',
     },
@@ -5214,17 +4579,6 @@ export const DIGOXIN_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[4],
       accentColor: '#d97706',
       softBg: '#fffbeb',
-      vectors: [
-        {
-          id: 'vec-digoxin-st',
-          label: 'Vektor ST Menjauhi LV + Pemendekan QT (Scooped ST)',
-          x1: 344,
-          y1: 288,
-          x2: 296,
-          y2: 256,
-          color: '#d97706',
-        },
-      ],
       heartStatusCaption:
         'Hambatan Na⁺/K⁺-ATPase memendekkan fase plateau & QT, membentuk depresi ST cekung ("scooped") khas di V5.',
       whatHappensInHeart:
@@ -5314,7 +4668,7 @@ export const PACEMAKER_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Atrium teraktivasi secara intrinsik oleh SA Node atau melalui pulsa pacu atrium (atrial pacing).',
       whatHappensInHeart:
-        'Nodus SA mendepolarisasi atrium secara intrinsik, atau generator alat pacu jantung melepaskan pulsa listrik melalui elektroda atrium kanan bila laju intrinsik di bawah batas minimal.',
+        'Sinoatrial Node (SA Node) mendepolarisasi atrium secara intrinsik, atau generator alat pacu jantung melepaskan pulsa listrik melalui elektroda Right Atrium (RA) bila laju intrinsik di bawah batas minimal.',
       whyEcgLooksLikeThis:
         'Terbentuk gelombang P sinus normal (atau gelombang P pacu beramplitudo rendah setelah atrial spike) dengan laju terprogram teratur (60 bpm).',
     },
@@ -5331,22 +4685,10 @@ export const PACEMAKER_CONDITION: EcgCondition = {
       ...NORMAL_SINUS_CONDITION.stages[3],
       accentColor: '#dc2626',
       softBg: '#fef2f2',
-      activeParts: ['right-ventricle', 'left-ventricle'],
-      vectors: [
-        {
-          id: 'vec-pacemaker-rva',
-          label: 'Pacu Apeks RV -> Kiri-Superior-Posterior (Pola LBBB)',
-          x1: 218,
-          y1: 298,
-          x2: 356,
-          y2: 242,
-          color: '#dc2626',
-        },
-      ],
       heartStatusCaption:
         'Elektroda di apeks RV memicu pacing spike tajam diikuti sebaran lambat antarsel -> QRS lebar pola LBBB di V1.',
       whatHappensInHeart:
-        'Generator melepaskan impuls di apeks ventrikel kanan; gelombang depolarisasi merambat lambat miosit-ke-miosit di luar His-Purkinje menuju ventrikel kiri (kiri-superior-posterior).',
+        'Generator melepaskan impuls di apeks Right Ventricle (RV); gelombang depolarisasi merambat lambat miosit-ke-miosit di luar His-Purkinje menuju Left Ventricle (LV) (kiri-superior-posterior).',
       whyEcgLooksLikeThis:
         'Di Lead V1 tampak artefak vertikal tajam (ventricular pacing spike) yang langsung disusul kompleks QS lebar (0,16 dtk; pola LBBB), serta defleksi negatif di lead inferior (II, III, aVF).',
     },
@@ -5357,7 +4699,7 @@ export const PACEMAKER_CONDITION: EcgCondition = {
       heartStatusCaption:
         'Repolarisasi ventrikel menunjukkan diskordansi ST-T sekunder yang wajar (ST sedikit naik & T positif di V1).',
       whatHappensInHeart:
-        'Urutan depolarisasi asinkron dari apeks ventrikel kanan ke ventrikel kiri membalik gradien pemulihan listrik seluler secara sekunder.',
+        'Urutan depolarisasi asinkron dari apeks Right Ventricle (RV) ke Left Ventricle (LV) membalik gradien pemulihan listrik seluler secara sekunder.',
       whyEcgLooksLikeThis:
         'Di Lead V1 tercatat elevasi segmen ST ringan (+0,18 mV) dengan gelombang T positif tegak (+0,34 mV) berlawanan arah dengan kompleks QS (diskordansi normal pasca-pacu).',
     },
@@ -5368,7 +4710,7 @@ export const PACEMAKER_CONDITION: EcgCondition = {
         params: {
           qAmpMv: 0.38,
           qDurationMs: 6,
-          rAmpMv: 1.05,
+          rAmpMv: 0.64,
           rDurationMs: 132,
           rNotched: true,
           sAmpMv: 0,
@@ -5396,7 +4738,7 @@ export const PACEMAKER_CONDITION: EcgCondition = {
           qAmpMv: 0.36,
           qDurationMs: 6,
           rAmpMv: 0,
-          sAmpMv: -1.24,
+          sAmpMv: -1.52,
           sDurationMs: 144,
           stDeviationMv: 0.14,
           tAmpMv: 0.26,

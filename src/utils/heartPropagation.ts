@@ -1,31 +1,17 @@
 import type {
   BlockedConductionTarget,
   EcgCondition,
-  HeartVectorSpec,
   HypertrophyZoneTarget,
   LeadWaveParams,
   StageId,
 } from '../data/ecgConditions';
 import { getBeatStageWindows } from './ecgWaveform';
 
-export interface VectorRenderState extends HeartVectorSpec {
-  scale: number;
-  opacity: number;
-  currentX2: number;
-  currentY2: number;
-}
-
 export interface MyocardialWaveState {
-  /** Radial expansion progress (0..1) inside clipped chamber wall. */
+  /** Radial expansion progress (0..1) inside chamber wall. */
   spread: number;
   /** Wavefront fill/rim intensity (0..1). */
   intensity: number;
-  /** Origin X in SVG user space where depolarization wave initiates. */
-  originX: number;
-  /** Origin Y in SVG user space where depolarization wave initiates. */
-  originY: number;
-  /** Max expansion radius in SVG user space to cover chamber wall. */
-  maxRadius: number;
   /** True when activation arrives slowly via trans-septal cell-to-cell spread. */
   isSlowSpread: boolean;
 }
@@ -39,11 +25,9 @@ export interface HeartPropagationState {
 
   // Nodes
   saActivity: number;
-  saPulseProgress: number;
   avActivity: number;
-  avRingProgress: number;
 
-  // Conduction pathways (0..1 progressive trace length via pathLength=100)
+  // Conduction pathways (0..1 progressive trace length)
   internodalProgress: number;
   internodalIntensity: number;
   bachmannProgress: number;
@@ -82,9 +66,6 @@ export interface HeartPropagationState {
   stPlateauIntensity: number;
   repolProgress: number;
   repolIntensity: number;
-
-  // Progressively drawn physiological vectors
-  vectors: VectorRenderState[];
 }
 
 function clamp01(value: number): number {
@@ -139,61 +120,9 @@ function computeProgressWithHold(
   };
 }
 
-function buildActiveVectors(
-  condition: EcgCondition,
-  tMs: number,
-  stageWindows: Record<StageId, { startMs: number; endMs: number }>,
-  currentStageId: StageId,
-): VectorRenderState[] {
-  const result: VectorRenderState[] = [];
-  const stageIds: StageId[] = [1, 2, 3, 4];
-
-  for (const sId of stageIds) {
-    const specs = condition.stages[sId].vectors;
-    if (specs.length === 0) continue;
-
-    const range = stageWindows[sId];
-    const dur = Math.max(1, range.endMs - range.startMs);
-    const fadeTailMs = 45;
-
-    if (tMs < range.startMs || tMs > range.endMs + fadeTailMs) {
-      continue;
-    }
-
-    const stageRatio = (tMs - range.startMs) / dur;
-    const stageFadeOut =
-      tMs <= range.endMs ? 1 : decayTail(tMs, range.endMs, fadeTailMs);
-
-    const count = specs.length;
-    for (let i = 0; i < count; i++) {
-      const vec = specs[i];
-      // Stagger multiple vectors sequentially while ensuring all finish by ~0.70 of the stage
-      const slotStart = count === 1 ? 0.1 : 0.05 + (i / count) * 0.36;
-      const slotEnd = count === 1 ? 0.68 : Math.min(0.7, slotStart + 0.34);
-
-      const scale = smoothstep(slotStart, slotEnd, stageRatio);
-      if (scale <= 0.01 && sId !== currentStageId) continue;
-
-      const opacity = clamp01(smoothstep(0, 0.25, scale) * stageFadeOut);
-      if (opacity <= 0.01) continue;
-
-      result.push({
-        ...vec,
-        scale,
-        opacity,
-        currentX2: vec.x1 + (vec.x2 - vec.x1) * scale,
-        currentY2: vec.y1 + (vec.y2 - vec.y1) * scale,
-      });
-    }
-  }
-
-  return result;
-}
-
 /**
- * Pure deterministic calculator driving sequential conduction tract firing,
- * clipped myocardial depolarization/repolarization wavefronts, and vector arrows
- * synchronized directly with cycleProgress (0..1).
+ * Pure deterministic calculator driving sequential conduction tract firing
+ * and myocardial depolarization/repolarization wavefronts synchronized with cycleProgress (0..1).
  */
 export function computeHeartPropagation(
   condition: EcgCondition,
@@ -238,9 +167,7 @@ export function computeHeartPropagation(
   const saFadeEndMs = win.pEndMs + Math.min(40, prSegDur * 0.6);
 
   let saActivity = 0;
-  let saPulseProgress = 0;
   if (hasSinusImpulse && tMs >= saStartMs && tMs <= saFadeEndMs) {
-    saPulseProgress = windowProgress(tMs, saStartMs, saPeakMs + 30);
     const rise = smoothstep(saStartMs, win.pStartMs + 12, tMs);
     const fall = tMs <= saPeakMs ? 1 : decayTail(tMs, saPeakMs, saFadeEndMs - saPeakMs);
     saActivity = clamp01(rise * fall);
@@ -300,9 +227,7 @@ export function computeHeartPropagation(
   const avFadeEndMs = qrsStart + qrsDur * 0.32;
 
   let avActivity = 0;
-  let avRingProgress = 0;
   if (tMs >= avArriveMs && tMs <= avFadeEndMs) {
-    avRingProgress = windowProgress(tMs, avArriveMs, hisStartMs);
     const rise = smoothstep(
       avArriveMs,
       hasSinusImpulse ? prSegStart + prSegDur * 0.22 : hisStartMs - 6,
@@ -344,13 +269,6 @@ export function computeHeartPropagation(
   let pLvAnt = { progress: 0, intensity: 0 };
   let rvSpreadState = { progress: 0, intensity: 0 };
   let lvSpreadState = { progress: 0, intensity: 0 };
-
-  let rvOriginX = 212;
-  let rvOriginY = 278;
-  let rvMaxRadius = 115;
-  let lvOriginX = 326;
-  let lvOriginY = 304;
-  let lvMaxRadius = 135;
 
   if (isRbbb) {
     // RBB halts near proximal septum; intact LBB fires first, then slow trans-septal spread to RV
@@ -398,7 +316,7 @@ export function computeHeartPropagation(
       ventHoldUntil,
       ventFadeMs,
     );
-    // RV activates late via slow trans-septal cell-to-cell spread from septum (276, 270)
+    // RV activates late via slow trans-septal cell-to-cell spread from septum
     rvSpreadState = computeProgressWithHold(
       tMs,
       qrsStart + qrsDur * 0.44,
@@ -406,9 +324,6 @@ export function computeHeartPropagation(
       ventHoldUntil,
       ventFadeMs,
     );
-    rvOriginX = 274;
-    rvOriginY = 268;
-    rvMaxRadius = 112;
   } else if (isLbbb) {
     // LBB halts proximally; intact RBB fires RV first, then slow R->L trans-septal spread to LV
     lbbTrunk = computeProgressWithHold(
@@ -447,9 +362,6 @@ export function computeHeartPropagation(
       ventHoldUntil,
       ventFadeMs,
     );
-    lvOriginX = 278;
-    lvOriginY = 272;
-    lvMaxRadius = 138;
   } else if (isLafBlock) {
     // LAD: LAF blocked; RBB + LPF activate RV & inferior LV first, then delayed superior LV spread
     rbb = computeProgressWithHold(
@@ -503,9 +415,6 @@ export function computeHeartPropagation(
       ventHoldUntil,
       ventFadeMs,
     );
-    lvOriginX = 330;
-    lvOriginY = 332;
-    lvMaxRadius = 148;
   } else if (isLpfBlock) {
     // RAD: LPF blocked distally after LAF takeoff; RBB + LAF fire first, inferior LV catches up late
     rbb = computeProgressWithHold(
@@ -559,9 +468,6 @@ export function computeHeartPropagation(
       ventHoldUntil,
       ventFadeMs,
     );
-    lvOriginX = 354;
-    lvOriginY = 236;
-    lvMaxRadius = 146;
   } else {
     // Normal ventricular conduction (also used for LVH/RVH with extended myocardial spread)
     rbb = computeProgressWithHold(
@@ -643,13 +549,6 @@ export function computeHeartPropagation(
     45,
   );
 
-  const vectors = buildActiveVectors(
-    condition,
-    tMs,
-    win.stageWindows,
-    currentStageId,
-  );
-
   return {
     currentStageId,
     cycleMs: win.cycleMs,
@@ -658,9 +557,7 @@ export function computeHeartPropagation(
     hypertrophyZone: hypertrophy,
 
     saActivity,
-    saPulseProgress,
     avActivity,
-    avRingProgress,
 
     internodalProgress: internodal.progress,
     internodalIntensity: internodal.intensity,
@@ -693,40 +590,26 @@ export function computeHeartPropagation(
     raWave: {
       spread: raProgress.progress,
       intensity: raProgress.intensity,
-      originX: 212,
-      originY: 112,
-      maxRadius: 96,
       isSlowSpread: false,
     },
     laWave: {
       spread: laProgress.progress,
       intensity: laProgress.intensity,
-      originX: 332,
-      originY: 122,
-      maxRadius: 88,
       isSlowSpread: false,
     },
     rvWave: {
       spread: rvSpreadState.progress,
       intensity: rvSpreadState.intensity,
-      originX: rvOriginX,
-      originY: rvOriginY,
-      maxRadius: rvMaxRadius,
       isSlowSpread: isRbbb,
     },
     lvWave: {
       spread: lvSpreadState.progress,
       intensity: lvSpreadState.intensity,
-      originX: lvOriginX,
-      originY: lvOriginY,
-      maxRadius: lvMaxRadius,
       isSlowSpread: isLbbb || isLafBlock || isLpfBlock,
     },
 
     stPlateauIntensity,
     repolProgress: repol.progress,
     repolIntensity: repol.intensity,
-
-    vectors,
   };
 }

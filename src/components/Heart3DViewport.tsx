@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   EcgCondition,
   LeadId,
   LeadWaveParams,
   StageId,
 } from '../data/ecgConditions';
-import type {
-  CameraPresetId,
-  LiveTelemetrySnapshot,
-} from '../three/HeartSceneController';
+import { getCondition3DProfile } from '../three/conditionProfiles3D';
+import type { ConductionStructureId } from '../three/conductionStructureInfo';
+import {
+  getConductionStructureInfo,
+  isStructureVisibleForProfile,
+} from '../three/conductionStructureInfo';
+import type { CameraPresetId } from '../three/HeartSceneController';
 import { HeartSceneController } from '../three/HeartSceneController';
 import type { VectorLayerVisibility } from '../three/vectorOverlays3D';
 
@@ -19,19 +22,6 @@ export interface Heart3DViewportProps {
   cycleProgress: number;
   stripTimeMs: number;
   activeStage: StageId | null;
-}
-
-interface TelemetryBadgeState {
-  phaseColor: string;
-  phaseLabel: string;
-  directionText: string;
-  frontalAxisDeg: number | null;
-  magnitudeStr: string;
-  leadId: LeadId;
-  leadMvStr: string;
-  polarity: 'positive' | 'negative' | 'isoelectric';
-  polarityLabel: string;
-  mechanismTag: string;
 }
 
 const CAMERA_PRESET_BUTTONS: Array<{ id: CameraPresetId; label: string; title: string }> = [
@@ -52,49 +42,42 @@ export function Heart3DViewport({
 }: Heart3DViewportProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<HeartSceneController | null>(null);
-  const lastTelemetryKeyRef = useRef<string>('');
 
-  // Minimalist default view: 3D Heart + Conduction + Dipole + Focused Lead + Learning Cues ON;
-  // VCG Loop, Frontal Leads, Precordial Leads OFF by default (progressive disclosure).
+  // Clean default view: 3D Translucent Heart + Conduction only;
+  // all vector & lead overlays start OFF (progressive disclosure).
   const [visibility, setVisibility] = useState<VectorLayerVisibility>({
-    showVcgLoop: false,
+    showElectricalVector: false,
+    showLeadProjection: false,
     showFrontalLeads: false,
     showPrecordialLeads: false,
   });
-  const [showLearningCues, setShowLearningCues] = useState<boolean>(true);
   const [activePreset, setActivePreset] = useState<CameraPresetId>('reset');
-  const [telemetry, setTelemetry] = useState<TelemetryBadgeState | null>(null);
+  const [selectedStructureId, setSelectedStructureId] =
+    useState<ConductionStructureId | null>(null);
 
   const stageMeta = activeStage ? condition.stages[activeStage] : null;
+  const conditionProfile = useMemo(() => getCondition3DProfile(condition), [condition]);
+
+  const activeStructureId =
+    selectedStructureId && isStructureVisibleForProfile(selectedStructureId, conditionProfile)
+      ? selectedStructureId
+      : null;
+
+  const selectedStructureInfo = useMemo(
+    () =>
+      activeStructureId
+        ? getConductionStructureInfo(activeStructureId, condition, conditionProfile)
+        : null,
+    [activeStructureId, condition, conditionProfile],
+  );
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
 
-    const handleTelemetry = (snap: LiveTelemetrySnapshot) => {
-      const leadMv = snap.projection.leadVoltageMv;
-      const leadMvStr = `${leadMv >= 0 ? '+' : ''}${leadMv.toFixed(2)} mV`;
-      const magStr = `${snap.dipole.magnitudeMv.toFixed(2)} mV`;
-      const key = `${snap.dipole.phaseLabel}|${snap.dipole.directionText}|${snap.dipole.frontalAxisDeg ?? 'n'}|${magStr}|${snap.projection.leadId}|${leadMvStr}|${snap.mechanismTag}`;
-
-      if (key === lastTelemetryKeyRef.current) return;
-      lastTelemetryKeyRef.current = key;
-
-      setTelemetry({
-        phaseColor: snap.dipole.phaseColor,
-        phaseLabel: snap.dipole.phaseLabel,
-        directionText: snap.dipole.directionText,
-        frontalAxisDeg: snap.dipole.frontalAxisDeg,
-        magnitudeStr: magStr,
-        leadId: snap.projection.leadId,
-        leadMvStr,
-        polarity: snap.projection.polarity,
-        polarityLabel: snap.projection.polarityLabel,
-        mechanismTag: snap.mechanismTag,
-      });
-    };
-
-    const controller = new HeartSceneController(mount, handleTelemetry);
+    const controller = new HeartSceneController(mount, (structureId) => {
+      setSelectedStructureId(structureId);
+    });
     controllerRef.current = controller;
 
     return () => {
@@ -102,6 +85,24 @@ export function Heart3DViewport({
       controllerRef.current = null;
     };
   }, []);
+
+  // Allow dismissing the structure popover with Escape
+  useEffect(() => {
+    if (!activeStructureId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedStructureId(null);
+        controllerRef.current?.setSelectedStructure(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeStructureId]);
+
+  const handleCloseStructurePopover = () => {
+    setSelectedStructureId(null);
+    controllerRef.current?.setSelectedStructure(null);
+  };
 
   // Push latest synchronized playback & layer state into Three.js controller without recreating scene
   useEffect(() => {
@@ -159,36 +160,44 @@ export function Heart3DViewport({
           aria-label={`Model 3D interaktif jantung dan vektor listrik untuk ${condition.name}`}
         />
 
-        {/* Top-Left: Subtle Learning Cue Badge */}
-        {showLearningCues && telemetry && (
-          <div className="hud-learning-cue" aria-live="polite">
-            <div className="hud-cue-phase-row">
-              <span
-                className="hud-phase-dot"
-                style={{ backgroundColor: telemetry.phaseColor }}
-                aria-hidden="true"
-              />
-              <span className="hud-phase-text">{telemetry.phaseLabel}</span>
-            </div>
-
-            <div className="hud-cue-vector-row">
-              <span className="hud-vector-arrow">→</span>
-              <span className="hud-vector-dir">{telemetry.directionText}</span>
-              {telemetry.frontalAxisDeg !== null && (
-                <span className="hud-axis-pill">
-                  {telemetry.frontalAxisDeg > 0 ? `+${telemetry.frontalAxisDeg}°` : `${telemetry.frontalAxisDeg}°`}
+        {/* Top-Left: Minimalist Click-to-Inspect Conduction Structure Popover */}
+        {selectedStructureInfo && (
+          <div
+            className="hud-structure-popover"
+            role="dialog"
+            aria-label={`Informasi struktur ${selectedStructureInfo.name}`}
+          >
+            <div className="hud-structure-header">
+              <div className="hud-structure-title-group">
+                <h3 className="hud-structure-name">{selectedStructureInfo.name}</h3>
+                <span
+                  className="hud-structure-wave-badge"
+                  style={{
+                    borderColor: `${selectedStructureInfo.waveAccentColor}55`,
+                    color: selectedStructureInfo.waveAccentColor,
+                  }}
+                >
+                  <span
+                    className="hud-structure-wave-dot"
+                    style={{ backgroundColor: selectedStructureInfo.waveAccentColor }}
+                    aria-hidden="true"
+                  />
+                  {selectedStructureInfo.ecgWaveBadge}
                 </span>
-              )}
+              </div>
+              <button
+                type="button"
+                className="hud-structure-close"
+                aria-label="Tutup info struktur"
+                onClick={handleCloseStructurePopover}
+              >
+                ×
+              </button>
             </div>
-
-            <div className="hud-cue-proj-row">
-              <span className="hud-proj-lead">Lead {telemetry.leadId}:</span>
-              <span className={`hud-proj-val ${telemetry.polarity}`}>
-                {telemetry.leadMvStr} • {telemetry.polarityLabel}
-              </span>
-            </div>
-
-            <div className="hud-cue-mech">{telemetry.mechanismTag}</div>
+            <p className="hud-structure-fn">{selectedStructureInfo.normalFunction}</p>
+            <p className={`hud-structure-status tone-${selectedStructureInfo.statusTone}`}>
+              {selectedStructureInfo.conditionStatus}
+            </p>
           </div>
         )}
 
@@ -209,23 +218,34 @@ export function Heart3DViewport({
 
         {/* Bottom-Left: Compact Orientation Hint */}
         <div className="hud-orientation-hint" aria-hidden="true">
-          <span>Putar: Seret • Zoom: Scroll</span>
+          <span>Putar: Seret • Zoom: Scroll • Klik jalur konduksi</span>
         </div>
 
         {/* Bottom-Center / Right: Compact Floating Layer Toggles */}
         <div className="hud-layer-bar" role="group" aria-label="Lapisan visualisasi 3D">
           <button
             type="button"
-            className={`hud-toggle-btn ${visibility.showVcgLoop ? 'active' : ''}`}
-            aria-pressed={visibility.showVcgLoop}
-            onClick={() => toggleLayer('showVcgLoop')}
+            className={`hud-toggle-btn ${visibility.showElectricalVector ? 'active' : ''}`}
+            aria-pressed={visibility.showElectricalVector}
+            title="Tampilkan panah arah listrik jantung & jejak 3D-nya"
+            onClick={() => toggleLayer('showElectricalVector')}
           >
-            VCG 3D Loop
+            Arah &amp; Jejak Listrik
+          </button>
+          <button
+            type="button"
+            className={`hud-toggle-btn ${visibility.showLeadProjection ? 'active' : ''}`}
+            aria-pressed={visibility.showLeadProjection}
+            title="Tampilkan sumbu Lead aktif & bayangan proyeksinya (positif/negatif)"
+            onClick={() => toggleLayer('showLeadProjection')}
+          >
+            Proyeksi Lead
           </button>
           <button
             type="button"
             className={`hud-toggle-btn ${visibility.showFrontalLeads ? 'active' : ''}`}
             aria-pressed={visibility.showFrontalLeads}
+            title="Tampilkan 6 sumbu lead bidang frontal (I, II, III, aVR, aVL, aVF)"
             onClick={() => toggleLayer('showFrontalLeads')}
           >
             Frontal Leads
@@ -234,17 +254,10 @@ export function Heart3DViewport({
             type="button"
             className={`hud-toggle-btn ${visibility.showPrecordialLeads ? 'active' : ''}`}
             aria-pressed={visibility.showPrecordialLeads}
+            title="Tampilkan 6 sumbu lead bidang horizontal (V1–V6)"
             onClick={() => toggleLayer('showPrecordialLeads')}
           >
             Precordial Leads
-          </button>
-          <button
-            type="button"
-            className={`hud-toggle-btn ${showLearningCues ? 'active' : ''}`}
-            aria-pressed={showLearningCues}
-            onClick={() => setShowLearningCues((prev) => !prev)}
-          >
-            Learning Cues
           </button>
         </div>
       </div>
