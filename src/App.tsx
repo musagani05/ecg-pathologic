@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import './App.css';
-import { HeartConductionDiagram } from './components/HeartConductionDiagram';
 import { ProcessStagesPanel } from './components/ProcessStagesPanel';
 import { SingleLeadViewer } from './components/SingleLeadViewer';
 import type { EcgCondition, LeadId, StageId } from './data/ecgConditions';
@@ -11,6 +10,36 @@ import {
   getStageAtCycleProgress,
   getStripStageWindowMs,
 } from './utils/ecgWaveform';
+
+const Heart3DViewport = lazy(() =>
+  import('./components/Heart3DViewport').then((mod) => ({
+    default: mod.Heart3DViewport,
+  })),
+);
+
+function Heart3DViewportFallback() {
+  return (
+    <section
+      className="visual-card"
+      aria-label="Memuat visualisasi 3D jantung"
+    >
+      <header className="visual-card-header">
+        <div>
+          <span className="visual-eyebrow">ANATOMI & JALUR LISTRIK 3D</span>
+          <h2 className="visual-title">Konduksi & Vektor Jantung 3D</h2>
+        </div>
+        <span className="active-stage-chip neutral">Memuat Model 3D…</span>
+      </header>
+      <div className="heart-3d-viewport heart-3d-loading-fallback">
+        <div className="heart-3d-spinner" aria-hidden="true" />
+        <p className="heart-3d-loading-text">Menyiapkan jantung 3D & vektor listrik…</p>
+      </div>
+      <p className="visual-footer-caption">
+        Memuat mesin visualisasi 3D interaktif…
+      </p>
+    </section>
+  );
+}
 
 function App() {
   const [selectedDomainId, setSelectedDomainId] = useState<string>(ECG_DOMAINS[0].id);
@@ -234,6 +263,15 @@ function App() {
     setIsPlaying(true);
   };
 
+  const handleScrubStripTime = (nextMs: number) => {
+    if (!activeCondition) return;
+    const clamped = Math.max(0, Math.min(ECG_STRIP_DURATION_MS, nextMs));
+    setLoopStage(null);
+    setLoopBeatIndex(undefined);
+    setIsPlaying(false);
+    setStripTimeMs(clamped);
+  };
+
   const handleTogglePlay = () => {
     if (!activeCondition) return;
     setIsPlaying((prev) => !prev);
@@ -421,13 +459,16 @@ function App() {
         {activeCondition ? (
           <>
             <div className="top-visual-grid">
-              <HeartConductionDiagram
-                condition={activeCondition}
-                leadParams={currentLeadParams!}
-                cycleProgress={cycleProgress}
-                activeStage={activeStage}
-                onSelectStage={handleSelectStage}
-              />
+              <Suspense fallback={<Heart3DViewportFallback />}>
+                <Heart3DViewport
+                  condition={activeCondition}
+                  leadParams={currentLeadParams!}
+                  selectedLead={selectedLead}
+                  cycleProgress={cycleProgress}
+                  stripTimeMs={stripTimeMs}
+                  activeStage={activeStage}
+                />
+              </Suspense>
 
               <SingleLeadViewer
                 condition={activeCondition}
@@ -438,6 +479,7 @@ function App() {
                 activeStage={activeStage}
                 stripTimeMs={stripTimeMs}
                 onSelectStage={handleSelectStage}
+                onScrubStripTime={handleScrubStripTime}
               />
             </div>
 

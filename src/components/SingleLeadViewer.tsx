@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type {
   EcgCondition,
   LeadId,
@@ -12,6 +13,7 @@ import {
 import {
   buildCalibrationPulsePath,
   buildLargeSingleLeadPaths,
+  ECG_STRIP_DURATION_MS,
 } from '../utils/ecgWaveform';
 import { LeadPositionPanel } from './LeadPositionPanel';
 
@@ -24,6 +26,7 @@ export interface SingleLeadViewerProps {
   activeStage: StageId | null;
   stripTimeMs: number;
   onSelectStage: (stage: StageId, preferredBeatIndex?: number) => void;
+  onScrubStripTime?: (nextMs: number) => void;
 }
 
 const SVG_WIDTH = 680;
@@ -42,8 +45,52 @@ export function SingleLeadViewer({
   activeStage,
   stripTimeMs,
   onSelectStage,
+  onScrubStripTime,
 }: SingleLeadViewerProps) {
   const [showLeadPositions, setShowLeadPositions] = useState<boolean>(false);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragStateRef = useRef<{ active: boolean; startX: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    moved: false,
+  });
+
+  const clientXToStripMs = (clientX: number): number | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    const svgX = ((clientX - rect.left) / rect.width) * SVG_WIDTH;
+    const ms = ((svgX - TRACE_START_X) / (25 * PX_PER_MM)) * 1000;
+    return Math.max(0, Math.min(ECG_STRIP_DURATION_MS, ms));
+  };
+
+  const handleSvgPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!onScrubStripTime) return;
+    dragStateRef.current = { active: true, startX: e.clientX, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleSvgPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragStateRef.current.active || !onScrubStripTime) return;
+    if (!dragStateRef.current.moved && Math.abs(e.clientX - dragStateRef.current.startX) > 4) {
+      dragStateRef.current.moved = true;
+    }
+    if (dragStateRef.current.moved) {
+      const nextMs = clientXToStripMs(e.clientX);
+      if (nextMs !== null) {
+        onScrubStripTime(nextMs);
+      }
+    }
+  };
+
+  const handleSvgPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragStateRef.current.active) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current.active = false;
+  };
 
   const isPathologic = !condition.isNormalBaseline;
   const leadData = condition.leads[selectedLead];
@@ -234,10 +281,15 @@ export function SingleLeadViewer({
         </div>
 
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
           className="ecg-single-svg"
           role="img"
-          aria-label={`Grafik gelombang EKG besar pada Lead ${leadData.id}`}
+          aria-label={`Grafik gelombang EKG besar pada Lead ${leadData.id}. Seret horizontal untuk scrub waktu per milidetik.`}
+          onPointerDown={handleSvgPointerDown}
+          onPointerMove={handleSvgPointerMove}
+          onPointerUp={handleSvgPointerUp}
+          onPointerCancel={handleSvgPointerUp}
         >
           <defs>
             <pattern
@@ -301,7 +353,10 @@ export function SingleLeadViewer({
               height={SAFE_BOTTOM_Y - SAFE_TOP_Y}
               fill="transparent"
               className="wave-stage-hitbox"
-              onClick={() => onSelectStage(hit.stageId, hit.beatIndex)}
+              onClick={() => {
+                if (dragStateRef.current.moved) return;
+                onSelectStage(hit.stageId, hit.beatIndex);
+              }}
             />
           ))}
 
